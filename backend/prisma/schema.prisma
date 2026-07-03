@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RESEARCHER
+  EDUCATOR
+  USER
+}
+
+enum OrganizationKind {
+  UNIVERSITY
+  MUSEUM
+  SCHOOL
+  RESEARCH_LAB
+  OTHER
+}
+
+enum DemoStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CLOSED
+}
+
+enum ChatMode {
+  STUDENT
+  RESEARCH
+  EXPLORER
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String?
+  googleId       String?  @unique
+  emailVerified  Boolean  @default(false)
+  role           Role     @default(USER)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  profile        Profile?
+  sessions       ChatSession[]
+  refreshTokens  RefreshToken[]
+  resetTokens    PasswordResetToken[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Profile {
+  id                String  @id @default(cuid())
+  userId            String  @unique
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName          String
+  avatarUrl         String?
+  jobTitle          String?
+  region            String?
+  preferredLanguage String  @default("en")
+  bio               String?
+}
+
+model Organization {
+  id      String           @id @default(cuid())
+  name    String
+  kind    OrganizationKind @default(OTHER)
+  country String?
+  users   User[]
+}
+
+model DemoRequest {
+  id               String     @id @default(cuid())
+  fullName         String
+  workEmail        String
+  organization     String
+  role             String
+  region           String
+  researchInterest String
+  preferredTime    String?
+  message          String?
+  status           DemoStatus @default(NEW)
+  createdAt        DateTime   @default(now())
+}
+
+model ChatSession {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String       @default("New conversation")
+  mode      ChatMode     @default(RESEARCH)
+  messages  ChatMessage[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      MessageRole
+  content   String
+  createdAt DateTime    @default(now())
+
+  @@index([sessionId, createdAt])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+}
