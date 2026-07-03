@@ -77,21 +77,36 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "HistoryVersa — Historical intelligence platform for researchers" },
+      {
+        name: "description",
+        content:
+          "HistoryVersa is an AI-powered historical intelligence platform. Explore civilizations, empires, and events through interactive maps, timelines, and a research-grade AI historian.",
+      },
+      { name: "author", content: "HistoryVersa" },
+      { property: "og:title", content: "HistoryVersa — Historical intelligence for researchers" },
+      {
+        property: "og:description",
+        content:
+          "Explore history at research depth. Interactive maps, timelines, and an AI historian built for scholars and institutions.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "HistoryVersa — Historical intelligence for researchers" },
+      {
+        name: "twitter:description",
+        content: "Maps, timelines, and an AI historian built for scholars and institutions.",
+      },
     ],
     links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: appCss,
+        href: "https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&family=Instrument+Serif:ital@1&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
   shellComponent: RootShell,
