@@ -9,27 +9,21 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as DemoRouteImport } from './routes/demo'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthSignUpRouteImport } from './routes/auth.sign-up'
-import { Route as AuthSignInRouteImport } from './routes/auth.sign-in'
-import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-password'
-import { Route as AuthForgotPasswordRouteImport } from './routes/auth.forgot-password'
 import { Route as AuthenticatedTimelineRouteImport } from './routes/_authenticated.timeline'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated.settings'
-import { Route as AuthenticatedOverviewRouteImport } from './routes/_authenticated.overview'
-import { Route as AuthenticatedNotesRouteImport } from './routes/_authenticated.notes'
-import { Route as AuthenticatedMapRouteImport } from './routes/_authenticated.map'
+import { Route as AuthenticatedSimulateRouteImport } from './routes/_authenticated.simulate'
+import { Route as AuthenticatedNationsRouteImport } from './routes/_authenticated.nations'
+import { Route as AuthenticatedFutureRouteImport } from './routes/_authenticated.future'
 import { Route as AuthenticatedFiguresRouteImport } from './routes/_authenticated.figures'
-import { Route as AuthenticatedCollectionsRouteImport } from './routes/_authenticated.collections'
+import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticated.explore'
+import { Route as AuthenticatedDebateRouteImport } from './routes/_authenticated.debate'
 import { Route as AuthenticatedCivilizationsRouteImport } from './routes/_authenticated.civilizations'
-import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated.chat'
-import { Route as AuthenticatedAdminDemosRouteImport } from './routes/_authenticated.admin.demos'
 
-const DemoRoute = DemoRouteImport.update({
-  id: '/demo',
-  path: '/demo',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -41,49 +35,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthSignUpRoute = AuthSignUpRouteImport.update({
-  id: '/auth/sign-up',
-  path: '/auth/sign-up',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthSignInRoute = AuthSignInRouteImport.update({
-  id: '/auth/sign-in',
-  path: '/auth/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
-  id: '/auth/reset-password',
-  path: '/auth/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
-  id: '/auth/forgot-password',
-  path: '/auth/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedTimelineRoute = AuthenticatedTimelineRouteImport.update({
   id: '/timeline',
   path: '/timeline',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
+const AuthenticatedSimulateRoute = AuthenticatedSimulateRouteImport.update({
+  id: '/simulate',
+  path: '/simulate',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedOverviewRoute = AuthenticatedOverviewRouteImport.update({
-  id: '/overview',
-  path: '/overview',
+const AuthenticatedNationsRoute = AuthenticatedNationsRouteImport.update({
+  id: '/nations',
+  path: '/nations',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedNotesRoute = AuthenticatedNotesRouteImport.update({
-  id: '/notes',
-  path: '/notes',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedMapRoute = AuthenticatedMapRouteImport.update({
-  id: '/map',
-  path: '/map',
+const AuthenticatedFutureRoute = AuthenticatedFutureRouteImport.update({
+  id: '/future',
+  path: '/future',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFiguresRoute = AuthenticatedFiguresRouteImport.update({
@@ -91,160 +60,114 @@ const AuthenticatedFiguresRoute = AuthenticatedFiguresRouteImport.update({
   path: '/figures',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedCollectionsRoute =
-  AuthenticatedCollectionsRouteImport.update({
-    id: '/collections',
-    path: '/collections',
-    getParentRoute: () => AuthenticatedRoute,
-  } as any)
+const AuthenticatedExploreRoute = AuthenticatedExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDebateRoute = AuthenticatedDebateRouteImport.update({
+  id: '/debate',
+  path: '/debate',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCivilizationsRoute =
   AuthenticatedCivilizationsRouteImport.update({
     id: '/civilizations',
     path: '/civilizations',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
-const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
-  id: '/chat',
-  path: '/chat',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
-const AuthenticatedAdminDemosRoute = AuthenticatedAdminDemosRouteImport.update({
-  id: '/admin/demos',
-  path: '/admin/demos',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/demo': typeof DemoRoute
-  '/chat': typeof AuthenticatedChatRoute
+  '/auth': typeof AuthRoute
   '/civilizations': typeof AuthenticatedCivilizationsRoute
-  '/collections': typeof AuthenticatedCollectionsRoute
+  '/debate': typeof AuthenticatedDebateRoute
+  '/explore': typeof AuthenticatedExploreRoute
   '/figures': typeof AuthenticatedFiguresRoute
-  '/map': typeof AuthenticatedMapRoute
-  '/notes': typeof AuthenticatedNotesRoute
-  '/overview': typeof AuthenticatedOverviewRoute
-  '/settings': typeof AuthenticatedSettingsRoute
+  '/future': typeof AuthenticatedFutureRoute
+  '/nations': typeof AuthenticatedNationsRoute
+  '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/sign-in': typeof AuthSignInRoute
-  '/auth/sign-up': typeof AuthSignUpRoute
-  '/admin/demos': typeof AuthenticatedAdminDemosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/demo': typeof DemoRoute
-  '/chat': typeof AuthenticatedChatRoute
+  '/auth': typeof AuthRoute
   '/civilizations': typeof AuthenticatedCivilizationsRoute
-  '/collections': typeof AuthenticatedCollectionsRoute
+  '/debate': typeof AuthenticatedDebateRoute
+  '/explore': typeof AuthenticatedExploreRoute
   '/figures': typeof AuthenticatedFiguresRoute
-  '/map': typeof AuthenticatedMapRoute
-  '/notes': typeof AuthenticatedNotesRoute
-  '/overview': typeof AuthenticatedOverviewRoute
-  '/settings': typeof AuthenticatedSettingsRoute
+  '/future': typeof AuthenticatedFutureRoute
+  '/nations': typeof AuthenticatedNationsRoute
+  '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/sign-in': typeof AuthSignInRoute
-  '/auth/sign-up': typeof AuthSignUpRoute
-  '/admin/demos': typeof AuthenticatedAdminDemosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/demo': typeof DemoRoute
-  '/_authenticated/chat': typeof AuthenticatedChatRoute
+  '/auth': typeof AuthRoute
   '/_authenticated/civilizations': typeof AuthenticatedCivilizationsRoute
-  '/_authenticated/collections': typeof AuthenticatedCollectionsRoute
+  '/_authenticated/debate': typeof AuthenticatedDebateRoute
+  '/_authenticated/explore': typeof AuthenticatedExploreRoute
   '/_authenticated/figures': typeof AuthenticatedFiguresRoute
-  '/_authenticated/map': typeof AuthenticatedMapRoute
-  '/_authenticated/notes': typeof AuthenticatedNotesRoute
-  '/_authenticated/overview': typeof AuthenticatedOverviewRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/future': typeof AuthenticatedFutureRoute
+  '/_authenticated/nations': typeof AuthenticatedNationsRoute
+  '/_authenticated/simulate': typeof AuthenticatedSimulateRoute
   '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
-  '/auth/forgot-password': typeof AuthForgotPasswordRoute
-  '/auth/reset-password': typeof AuthResetPasswordRoute
-  '/auth/sign-in': typeof AuthSignInRoute
-  '/auth/sign-up': typeof AuthSignUpRoute
-  '/_authenticated/admin/demos': typeof AuthenticatedAdminDemosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/demo'
-    | '/chat'
+    | '/auth'
     | '/civilizations'
-    | '/collections'
+    | '/debate'
+    | '/explore'
     | '/figures'
-    | '/map'
-    | '/notes'
-    | '/overview'
-    | '/settings'
+    | '/future'
+    | '/nations'
+    | '/simulate'
     | '/timeline'
-    | '/auth/forgot-password'
-    | '/auth/reset-password'
-    | '/auth/sign-in'
-    | '/auth/sign-up'
-    | '/admin/demos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/demo'
-    | '/chat'
+    | '/auth'
     | '/civilizations'
-    | '/collections'
+    | '/debate'
+    | '/explore'
     | '/figures'
-    | '/map'
-    | '/notes'
-    | '/overview'
-    | '/settings'
+    | '/future'
+    | '/nations'
+    | '/simulate'
     | '/timeline'
-    | '/auth/forgot-password'
-    | '/auth/reset-password'
-    | '/auth/sign-in'
-    | '/auth/sign-up'
-    | '/admin/demos'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
-    | '/demo'
-    | '/_authenticated/chat'
+    | '/auth'
     | '/_authenticated/civilizations'
-    | '/_authenticated/collections'
+    | '/_authenticated/debate'
+    | '/_authenticated/explore'
     | '/_authenticated/figures'
-    | '/_authenticated/map'
-    | '/_authenticated/notes'
-    | '/_authenticated/overview'
-    | '/_authenticated/settings'
+    | '/_authenticated/future'
+    | '/_authenticated/nations'
+    | '/_authenticated/simulate'
     | '/_authenticated/timeline'
-    | '/auth/forgot-password'
-    | '/auth/reset-password'
-    | '/auth/sign-in'
-    | '/auth/sign-up'
-    | '/_authenticated/admin/demos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  DemoRoute: typeof DemoRoute
-  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
-  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
-  AuthSignInRoute: typeof AuthSignInRoute
-  AuthSignUpRoute: typeof AuthSignUpRoute
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/demo': {
-      id: '/demo'
-      path: '/demo'
-      fullPath: '/demo'
-      preLoaderRoute: typeof DemoRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -261,34 +184,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth/sign-up': {
-      id: '/auth/sign-up'
-      path: '/auth/sign-up'
-      fullPath: '/auth/sign-up'
-      preLoaderRoute: typeof AuthSignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/sign-in': {
-      id: '/auth/sign-in'
-      path: '/auth/sign-in'
-      fullPath: '/auth/sign-in'
-      preLoaderRoute: typeof AuthSignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/reset-password': {
-      id: '/auth/reset-password'
-      path: '/auth/reset-password'
-      fullPath: '/auth/reset-password'
-      preLoaderRoute: typeof AuthResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/forgot-password': {
-      id: '/auth/forgot-password'
-      path: '/auth/forgot-password'
-      fullPath: '/auth/forgot-password'
-      preLoaderRoute: typeof AuthForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/timeline': {
       id: '/_authenticated/timeline'
       path: '/timeline'
@@ -296,32 +191,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTimelineRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+    '/_authenticated/simulate': {
+      id: '/_authenticated/simulate'
+      path: '/simulate'
+      fullPath: '/simulate'
+      preLoaderRoute: typeof AuthenticatedSimulateRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/overview': {
-      id: '/_authenticated/overview'
-      path: '/overview'
-      fullPath: '/overview'
-      preLoaderRoute: typeof AuthenticatedOverviewRouteImport
+    '/_authenticated/nations': {
+      id: '/_authenticated/nations'
+      path: '/nations'
+      fullPath: '/nations'
+      preLoaderRoute: typeof AuthenticatedNationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/notes': {
-      id: '/_authenticated/notes'
-      path: '/notes'
-      fullPath: '/notes'
-      preLoaderRoute: typeof AuthenticatedNotesRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/map': {
-      id: '/_authenticated/map'
-      path: '/map'
-      fullPath: '/map'
-      preLoaderRoute: typeof AuthenticatedMapRouteImport
+    '/_authenticated/future': {
+      id: '/_authenticated/future'
+      path: '/future'
+      fullPath: '/future'
+      preLoaderRoute: typeof AuthenticatedFutureRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/figures': {
@@ -331,11 +219,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFiguresRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/collections': {
-      id: '/_authenticated/collections'
-      path: '/collections'
-      fullPath: '/collections'
-      preLoaderRoute: typeof AuthenticatedCollectionsRouteImport
+    '/_authenticated/explore': {
+      id: '/_authenticated/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof AuthenticatedExploreRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/debate': {
+      id: '/_authenticated/debate'
+      path: '/debate'
+      fullPath: '/debate'
+      preLoaderRoute: typeof AuthenticatedDebateRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/civilizations': {
@@ -345,47 +240,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCivilizationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/chat': {
-      id: '/_authenticated/chat'
-      path: '/chat'
-      fullPath: '/chat'
-      preLoaderRoute: typeof AuthenticatedChatRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
-    '/_authenticated/admin/demos': {
-      id: '/_authenticated/admin/demos'
-      path: '/admin/demos'
-      fullPath: '/admin/demos'
-      preLoaderRoute: typeof AuthenticatedAdminDemosRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
   }
 }
 
 interface AuthenticatedRouteChildren {
-  AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedCivilizationsRoute: typeof AuthenticatedCivilizationsRoute
-  AuthenticatedCollectionsRoute: typeof AuthenticatedCollectionsRoute
+  AuthenticatedDebateRoute: typeof AuthenticatedDebateRoute
+  AuthenticatedExploreRoute: typeof AuthenticatedExploreRoute
   AuthenticatedFiguresRoute: typeof AuthenticatedFiguresRoute
-  AuthenticatedMapRoute: typeof AuthenticatedMapRoute
-  AuthenticatedNotesRoute: typeof AuthenticatedNotesRoute
-  AuthenticatedOverviewRoute: typeof AuthenticatedOverviewRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedFutureRoute: typeof AuthenticatedFutureRoute
+  AuthenticatedNationsRoute: typeof AuthenticatedNationsRoute
+  AuthenticatedSimulateRoute: typeof AuthenticatedSimulateRoute
   AuthenticatedTimelineRoute: typeof AuthenticatedTimelineRoute
-  AuthenticatedAdminDemosRoute: typeof AuthenticatedAdminDemosRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedCivilizationsRoute: AuthenticatedCivilizationsRoute,
-  AuthenticatedCollectionsRoute: AuthenticatedCollectionsRoute,
+  AuthenticatedDebateRoute: AuthenticatedDebateRoute,
+  AuthenticatedExploreRoute: AuthenticatedExploreRoute,
   AuthenticatedFiguresRoute: AuthenticatedFiguresRoute,
-  AuthenticatedMapRoute: AuthenticatedMapRoute,
-  AuthenticatedNotesRoute: AuthenticatedNotesRoute,
-  AuthenticatedOverviewRoute: AuthenticatedOverviewRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedFutureRoute: AuthenticatedFutureRoute,
+  AuthenticatedNationsRoute: AuthenticatedNationsRoute,
+  AuthenticatedSimulateRoute: AuthenticatedSimulateRoute,
   AuthenticatedTimelineRoute: AuthenticatedTimelineRoute,
-  AuthenticatedAdminDemosRoute: AuthenticatedAdminDemosRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -395,22 +272,8 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  DemoRoute: DemoRoute,
-  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
-  AuthResetPasswordRoute: AuthResetPasswordRoute,
-  AuthSignInRoute: AuthSignInRoute,
-  AuthSignUpRoute: AuthSignUpRoute,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
