@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedTimelineRouteImport } from './routes/_authenticated.timeline'
 import { Route as AuthenticatedSimulateRouteImport } from './routes/_authenticated.simulate'
+import { Route as AuthenticatedNationsRouteImport } from './routes/_authenticated.nations'
+import { Route as AuthenticatedFutureRouteImport } from './routes/_authenticated.future'
 import { Route as AuthenticatedFiguresRouteImport } from './routes/_authenticated.figures'
 import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticated.explore'
 import { Route as AuthenticatedDebateRouteImport } from './routes/_authenticated.debate'
+import { Route as AuthenticatedCivilizationsRouteImport } from './routes/_authenticated.civilizations'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -31,9 +35,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedTimelineRoute = AuthenticatedTimelineRouteImport.update({
+  id: '/timeline',
+  path: '/timeline',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedSimulateRoute = AuthenticatedSimulateRouteImport.update({
   id: '/simulate',
   path: '/simulate',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedNationsRoute = AuthenticatedNationsRouteImport.update({
+  id: '/nations',
+  path: '/nations',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedFutureRoute = AuthenticatedFutureRouteImport.update({
+  id: '/future',
+  path: '/future',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFiguresRoute = AuthenticatedFiguresRouteImport.update({
@@ -51,47 +70,89 @@ const AuthenticatedDebateRoute = AuthenticatedDebateRouteImport.update({
   path: '/debate',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedCivilizationsRoute =
+  AuthenticatedCivilizationsRouteImport.update({
+    id: '/civilizations',
+    path: '/civilizations',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/civilizations': typeof AuthenticatedCivilizationsRoute
   '/debate': typeof AuthenticatedDebateRoute
   '/explore': typeof AuthenticatedExploreRoute
   '/figures': typeof AuthenticatedFiguresRoute
+  '/future': typeof AuthenticatedFutureRoute
+  '/nations': typeof AuthenticatedNationsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
+  '/timeline': typeof AuthenticatedTimelineRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/civilizations': typeof AuthenticatedCivilizationsRoute
   '/debate': typeof AuthenticatedDebateRoute
   '/explore': typeof AuthenticatedExploreRoute
   '/figures': typeof AuthenticatedFiguresRoute
+  '/future': typeof AuthenticatedFutureRoute
+  '/nations': typeof AuthenticatedNationsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
+  '/timeline': typeof AuthenticatedTimelineRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/civilizations': typeof AuthenticatedCivilizationsRoute
   '/_authenticated/debate': typeof AuthenticatedDebateRoute
   '/_authenticated/explore': typeof AuthenticatedExploreRoute
   '/_authenticated/figures': typeof AuthenticatedFiguresRoute
+  '/_authenticated/future': typeof AuthenticatedFutureRoute
+  '/_authenticated/nations': typeof AuthenticatedNationsRoute
   '/_authenticated/simulate': typeof AuthenticatedSimulateRoute
+  '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/debate' | '/explore' | '/figures' | '/simulate'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/civilizations'
+    | '/debate'
+    | '/explore'
+    | '/figures'
+    | '/future'
+    | '/nations'
+    | '/simulate'
+    | '/timeline'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/debate' | '/explore' | '/figures' | '/simulate'
+  to:
+    | '/'
+    | '/auth'
+    | '/civilizations'
+    | '/debate'
+    | '/explore'
+    | '/figures'
+    | '/future'
+    | '/nations'
+    | '/simulate'
+    | '/timeline'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/civilizations'
     | '/_authenticated/debate'
     | '/_authenticated/explore'
     | '/_authenticated/figures'
+    | '/_authenticated/future'
+    | '/_authenticated/nations'
     | '/_authenticated/simulate'
+    | '/_authenticated/timeline'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -123,11 +184,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/timeline': {
+      id: '/_authenticated/timeline'
+      path: '/timeline'
+      fullPath: '/timeline'
+      preLoaderRoute: typeof AuthenticatedTimelineRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/simulate': {
       id: '/_authenticated/simulate'
       path: '/simulate'
       fullPath: '/simulate'
       preLoaderRoute: typeof AuthenticatedSimulateRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/nations': {
+      id: '/_authenticated/nations'
+      path: '/nations'
+      fullPath: '/nations'
+      preLoaderRoute: typeof AuthenticatedNationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/future': {
+      id: '/_authenticated/future'
+      path: '/future'
+      fullPath: '/future'
+      preLoaderRoute: typeof AuthenticatedFutureRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/figures': {
@@ -151,21 +233,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDebateRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/civilizations': {
+      id: '/_authenticated/civilizations'
+      path: '/civilizations'
+      fullPath: '/civilizations'
+      preLoaderRoute: typeof AuthenticatedCivilizationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedCivilizationsRoute: typeof AuthenticatedCivilizationsRoute
   AuthenticatedDebateRoute: typeof AuthenticatedDebateRoute
   AuthenticatedExploreRoute: typeof AuthenticatedExploreRoute
   AuthenticatedFiguresRoute: typeof AuthenticatedFiguresRoute
+  AuthenticatedFutureRoute: typeof AuthenticatedFutureRoute
+  AuthenticatedNationsRoute: typeof AuthenticatedNationsRoute
   AuthenticatedSimulateRoute: typeof AuthenticatedSimulateRoute
+  AuthenticatedTimelineRoute: typeof AuthenticatedTimelineRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedCivilizationsRoute: AuthenticatedCivilizationsRoute,
   AuthenticatedDebateRoute: AuthenticatedDebateRoute,
   AuthenticatedExploreRoute: AuthenticatedExploreRoute,
   AuthenticatedFiguresRoute: AuthenticatedFiguresRoute,
+  AuthenticatedFutureRoute: AuthenticatedFutureRoute,
+  AuthenticatedNationsRoute: AuthenticatedNationsRoute,
   AuthenticatedSimulateRoute: AuthenticatedSimulateRoute,
+  AuthenticatedTimelineRoute: AuthenticatedTimelineRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
