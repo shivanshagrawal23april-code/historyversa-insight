@@ -163,7 +163,7 @@ export const addBookmark = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("bookmarks")
-      .insert({ user_id: context.userId, kind: data.kind, ref_id: data.ref_id, label: data.label, meta: data.meta ?? null })
+      .insert({ user_id: context.userId, kind: data.kind, ref_id: data.ref_id, label: data.label, meta: (data.meta ?? null) as never })
       .select()
       .single();
     if (error) throw error;
@@ -269,7 +269,7 @@ export const logEvent = createServerFn({ method: "POST" })
       user_id: context.userId,
       kind: data.kind,
       ref_id: data.ref_id ?? null,
-      meta: data.meta ?? null,
+      meta: (data.meta ?? null) as never,
     });
     return { ok: true };
   });
