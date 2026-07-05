@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect, Link, useLocation } from "@tanstack/react-router";
-import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X } from "lucide-react";
+import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { BrandMark } from "@/components/BrandMark";
+import { CommandPalette, CommandPaletteTrigger } from "@/components/CommandPalette";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -13,6 +14,12 @@ export const Route = createFileRoute("/_authenticated")({
   },
   component: Shell,
 });
+
+const WORKSPACE = [
+  { to: "/home", label: "Home", icon: Home },
+  { to: "/projects", label: "Projects", icon: FolderOpen },
+  { to: "/library", label: "Library", icon: Library },
+] as const;
 
 const NAV = [
   { to: "/simulate", label: "Alternate History", icon: GitBranch, blurb: "Simulator" },
