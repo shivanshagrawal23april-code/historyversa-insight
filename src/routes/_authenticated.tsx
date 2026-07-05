@@ -50,6 +50,23 @@ function Shell() {
             <button className="md:hidden" onClick={() => setOpen(false)}><X className="h-5 w-5" /></button>
           </div>
           <nav className="flex-1 overflow-y-auto p-3">
+            <div className="px-2 pb-3"><CommandPaletteTrigger /></div>
+            <ul className="space-y-0.5 mb-4">
+              {WORKSPACE.map(({ to, label, icon: Icon }) => {
+                const active = loc.pathname === to;
+                return (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      className={`flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition ${active ? "bg-ink text-parchment" : "text-ink-soft hover:bg-parchment-3/60 hover:text-ink"}`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.6} />
+                      <span>{label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
             <p className="eyebrow px-3 pt-2 pb-3">Modes of inquiry</p>
             <ul className="space-y-0.5">
               {NAV.map(({ to, label, icon: Icon, blurb }) => {
