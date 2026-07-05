@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect, Link, useLocation } from "@tanstack/react-router";
-import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X } from "lucide-react";
+import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { BrandMark } from "@/components/BrandMark";
+import { CommandPalette, CommandPaletteTrigger } from "@/components/CommandPalette";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -13,6 +14,12 @@ export const Route = createFileRoute("/_authenticated")({
   },
   component: Shell,
 });
+
+const WORKSPACE = [
+  { to: "/home", label: "Home", icon: Home },
+  { to: "/projects", label: "Projects", icon: FolderOpen },
+  { to: "/library", label: "Library", icon: Library },
+] as const;
 
 const NAV = [
   { to: "/simulate", label: "Alternate History", icon: GitBranch, blurb: "Simulator" },
@@ -43,6 +50,23 @@ function Shell() {
             <button className="md:hidden" onClick={() => setOpen(false)}><X className="h-5 w-5" /></button>
           </div>
           <nav className="flex-1 overflow-y-auto p-3">
+            <div className="px-2 pb-3"><CommandPaletteTrigger /></div>
+            <ul className="space-y-0.5 mb-4">
+              {WORKSPACE.map(({ to, label, icon: Icon }) => {
+                const active = loc.pathname === to;
+                return (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      className={`flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition ${active ? "bg-ink text-parchment" : "text-ink-soft hover:bg-parchment-3/60 hover:text-ink"}`}
+                    >
+                      <Icon className="h-4 w-4" strokeWidth={1.6} />
+                      <span>{label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
             <p className="eyebrow px-3 pt-2 pb-3">Modes of inquiry</p>
             <ul className="space-y-0.5">
               {NAV.map(({ to, label, icon: Icon, blurb }) => {
@@ -85,6 +109,7 @@ function Shell() {
           <main className="flex-1 min-w-0"><Outlet /></main>
         </div>
       </div>
+      <CommandPalette />
     </div>
   );
 }
