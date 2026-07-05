@@ -12,9 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as AuthenticatedTimelineRouteImport } from './routes/_authenticated.timeline'
 import { Route as AuthenticatedSimulateRouteImport } from './routes/_authenticated.simulate'
+import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated.projects'
 import { Route as AuthenticatedNationsRouteImport } from './routes/_authenticated.nations'
+import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated.library'
+import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated.home'
 import { Route as AuthenticatedFutureRouteImport } from './routes/_authenticated.future'
 import { Route as AuthenticatedFiguresRouteImport } from './routes/_authenticated.figures'
 import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticated.explore'
@@ -35,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RSlugRoute = RSlugRouteImport.update({
+  id: '/r/$slug',
+  path: '/r/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedTimelineRoute = AuthenticatedTimelineRouteImport.update({
   id: '/timeline',
   path: '/timeline',
@@ -45,9 +54,24 @@ const AuthenticatedSimulateRoute = AuthenticatedSimulateRouteImport.update({
   path: '/simulate',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedNationsRoute = AuthenticatedNationsRouteImport.update({
   id: '/nations',
   path: '/nations',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedLibraryRoute = AuthenticatedLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedFutureRoute = AuthenticatedFutureRouteImport.update({
@@ -85,9 +109,13 @@ export interface FileRoutesByFullPath {
   '/explore': typeof AuthenticatedExploreRoute
   '/figures': typeof AuthenticatedFiguresRoute
   '/future': typeof AuthenticatedFutureRoute
+  '/home': typeof AuthenticatedHomeRoute
+  '/library': typeof AuthenticatedLibraryRoute
   '/nations': typeof AuthenticatedNationsRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
+  '/r/$slug': typeof RSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -97,9 +125,13 @@ export interface FileRoutesByTo {
   '/explore': typeof AuthenticatedExploreRoute
   '/figures': typeof AuthenticatedFiguresRoute
   '/future': typeof AuthenticatedFutureRoute
+  '/home': typeof AuthenticatedHomeRoute
+  '/library': typeof AuthenticatedLibraryRoute
   '/nations': typeof AuthenticatedNationsRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
+  '/r/$slug': typeof RSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -111,9 +143,13 @@ export interface FileRoutesById {
   '/_authenticated/explore': typeof AuthenticatedExploreRoute
   '/_authenticated/figures': typeof AuthenticatedFiguresRoute
   '/_authenticated/future': typeof AuthenticatedFutureRoute
+  '/_authenticated/home': typeof AuthenticatedHomeRoute
+  '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/nations': typeof AuthenticatedNationsRoute
+  '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/simulate': typeof AuthenticatedSimulateRoute
   '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
+  '/r/$slug': typeof RSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -125,9 +161,13 @@ export interface FileRouteTypes {
     | '/explore'
     | '/figures'
     | '/future'
+    | '/home'
+    | '/library'
     | '/nations'
+    | '/projects'
     | '/simulate'
     | '/timeline'
+    | '/r/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -137,9 +177,13 @@ export interface FileRouteTypes {
     | '/explore'
     | '/figures'
     | '/future'
+    | '/home'
+    | '/library'
     | '/nations'
+    | '/projects'
     | '/simulate'
     | '/timeline'
+    | '/r/$slug'
   id:
     | '__root__'
     | '/'
@@ -150,15 +194,20 @@ export interface FileRouteTypes {
     | '/_authenticated/explore'
     | '/_authenticated/figures'
     | '/_authenticated/future'
+    | '/_authenticated/home'
+    | '/_authenticated/library'
     | '/_authenticated/nations'
+    | '/_authenticated/projects'
     | '/_authenticated/simulate'
     | '/_authenticated/timeline'
+    | '/r/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  RSlugRoute: typeof RSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -184,6 +233,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$slug': {
+      id: '/r/$slug'
+      path: '/r/$slug'
+      fullPath: '/r/$slug'
+      preLoaderRoute: typeof RSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/timeline': {
       id: '/_authenticated/timeline'
       path: '/timeline'
@@ -198,11 +254,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSimulateRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/projects': {
+      id: '/_authenticated/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthenticatedProjectsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/nations': {
       id: '/_authenticated/nations'
       path: '/nations'
       fullPath: '/nations'
       preLoaderRoute: typeof AuthenticatedNationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/library': {
+      id: '/_authenticated/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof AuthenticatedLibraryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/home': {
+      id: '/_authenticated/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AuthenticatedHomeRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/future': {
@@ -249,7 +326,10 @@ interface AuthenticatedRouteChildren {
   AuthenticatedExploreRoute: typeof AuthenticatedExploreRoute
   AuthenticatedFiguresRoute: typeof AuthenticatedFiguresRoute
   AuthenticatedFutureRoute: typeof AuthenticatedFutureRoute
+  AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
+  AuthenticatedLibraryRoute: typeof AuthenticatedLibraryRoute
   AuthenticatedNationsRoute: typeof AuthenticatedNationsRoute
+  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedSimulateRoute: typeof AuthenticatedSimulateRoute
   AuthenticatedTimelineRoute: typeof AuthenticatedTimelineRoute
 }
@@ -260,7 +340,10 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedExploreRoute: AuthenticatedExploreRoute,
   AuthenticatedFiguresRoute: AuthenticatedFiguresRoute,
   AuthenticatedFutureRoute: AuthenticatedFutureRoute,
+  AuthenticatedHomeRoute: AuthenticatedHomeRoute,
+  AuthenticatedLibraryRoute: AuthenticatedLibraryRoute,
   AuthenticatedNationsRoute: AuthenticatedNationsRoute,
+  AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedSimulateRoute: AuthenticatedSimulateRoute,
   AuthenticatedTimelineRoute: AuthenticatedTimelineRoute,
 }
@@ -273,6 +356,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  RSlugRoute: RSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
