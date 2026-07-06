@@ -6,10 +6,11 @@ import { Loader2, Send, BookOpen, Plus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { sendChat, listThreads, getThread } from "@/lib/ai.functions";
 import { toast } from "sonner";
+import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
 
 export const Route = createFileRoute("/_authenticated/explore")({
-  head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse AI" }] }),
-  component: () => <ChatInterface mode="explorer" title="Historical Explorer" eyebrow="Ask the archive" subtitlePlaceholder="Ask about any era, region, event, figure, or idea…" />,
+  head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse" }] }),
+  component: () => <ChatInterface mode="explorer" title="Historical Explorer" eyebrow="Consult the archive" subtitlePlaceholder="Ask about any era, region, event, figure, or idea…" />,
 });
 
 export function ChatInterface({
@@ -59,91 +60,140 @@ export function ChatInterface({
   }
 
   return (
-    <div className="grid lg:grid-cols-[280px_1fr] min-h-screen">
-      <aside className="border-r border-ink/10 bg-parchment-2/40 p-5 overflow-y-auto max-h-screen">
-        <div className="flex items-center gap-2 text-bronze-deep">
-          <BookOpen className="h-4 w-4" />
-          <span className="eyebrow">{eyebrow}</span>
-        </div>
-        <h1 className="serif-display text-3xl mt-2">{title}</h1>
-
-        {subjectField && (
-          <div className="mt-5">
-            <label className="eyebrow block mb-1.5">{subjectField.label}</label>
-            <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={subjectField.placeholder} className="w-full bg-parchment border border-ink/20 rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-bronze" />
+    <div className="grid lg:grid-cols-[300px_1fr] min-h-screen">
+      {/* Left index — "call slips" */}
+      <aside className="border-r border-ink/10 bg-parchment-2/50 overflow-y-auto max-h-screen">
+        <div className="p-6 border-b border-ink/10">
+          <div className="flex items-center gap-2 text-bronze-deep">
+            <BookOpen className="h-3.5 w-3.5" />
+            <span className="eyebrow">{eyebrow}</span>
           </div>
-        )}
+          <h1 className="serif-display text-3xl mt-2 leading-tight">{title}</h1>
+          <EngravedRule className="mt-4 text-ink/30" />
+        </div>
 
-        <button onClick={() => { setThreadId(null); }} className="mt-5 w-full flex items-center justify-center gap-2 border border-ink/20 hover:bg-parchment-3/50 rounded-sm py-2 text-sm">
-          <Plus className="h-3.5 w-3.5" /> New inquiry
-        </button>
-
-        <div className="mt-6">
-          <p className="eyebrow mb-2">Recent</p>
-          {threads.length === 0 ? (
-            <p className="text-xs italic text-ink-muted">No conversations yet.</p>
-          ) : (
-            <ul className="space-y-0.5">
-              {threads.map((t) => (
-                <li key={t.id}>
-                  <button
-                    onClick={() => setThreadId(t.id)}
-                    className={`w-full text-left px-2.5 py-2 rounded-sm text-xs transition ${threadId === t.id ? "bg-ink text-parchment" : "text-ink-soft hover:bg-parchment-3/50 hover:text-ink"}`}
-                  >
-                    <div className="font-serif italic text-sm leading-snug line-clamp-2">{t.title}</div>
-                    {t.subject && <div className={`text-[10px] mt-0.5 ${threadId === t.id ? "text-parchment/60" : "text-ink-muted"}`}>{t.subject}</div>}
-                  </button>
-                </li>
-              ))}
-            </ul>
+        <div className="p-6">
+          {subjectField && (
+            <div className="mb-5">
+              <label className="eyebrow block mb-2">{subjectField.label}</label>
+              <input
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder={subjectField.placeholder}
+                className="w-full bg-parchment border-b border-ink/25 focus:border-bronze px-1 py-2 text-sm font-serif italic focus:outline-none"
+              />
+            </div>
           )}
+
+          <button
+            onClick={() => { setThreadId(null); }}
+            className="w-full flex items-center justify-center gap-2 border border-ink/25 hover:border-bronze hover:bg-parchment-3/50 py-2.5 text-xs font-mono uppercase tracking-widest transition"
+          >
+            <Plus className="h-3 w-3" /> New inquiry
+          </button>
+
+          <div className="mt-7">
+            <p className="eyebrow mb-3">Call slips · recent</p>
+            {threads.length === 0 ? (
+              <p className="text-xs italic text-ink-muted font-serif">No inquiries yet. Ask the archive anything.</p>
+            ) : (
+              <ul>
+                {threads.map((t, i) => (
+                  <li key={t.id} className="border-b border-ink/10">
+                    <button
+                      onClick={() => setThreadId(t.id)}
+                      className={`w-full text-left px-2 py-3 transition ${threadId === t.id ? "bg-ink text-parchment" : "text-ink-soft hover:bg-parchment-3/40 hover:text-ink"}`}
+                    >
+                      <div className="flex items-baseline gap-2">
+                        <span className={`font-mono text-[10px] ${threadId === t.id ? "text-bronze" : "text-bronze-deep"}`}>
+                          {String(i + 1).padStart(3, "0")}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-serif italic text-[14px] leading-snug line-clamp-2">{t.title}</div>
+                          {t.subject && <div className={`text-[10px] mt-0.5 font-mono uppercase tracking-widest ${threadId === t.id ? "text-parchment/60" : "text-ink-muted"}`}>{t.subject}</div>}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </aside>
 
+      {/* Right — the dispatch */}
       <div className="flex flex-col max-h-screen">
         <div ref={scrollRef} className="flex-1 overflow-y-auto">
           {!current || current.messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-8">
-              <p className="eyebrow">Ask the historian</p>
-              <h2 className="serif-display text-4xl mt-3 max-w-xl">{subtitlePlaceholder}</h2>
-              <p className="mt-4 text-ink-muted max-w-md text-sm">Every answer is grounded in evidence, distinguishes fact from interpretation, and offers sources.</p>
+            <div className="flex flex-col items-center justify-center min-h-[70vh] text-center px-8 relative">
+              <Folio n="i" section="An empty page" />
+              <h2 className="serif-display text-5xl mt-6 max-w-2xl leading-[1.02] letterpress">
+                {subtitlePlaceholder}
+              </h2>
+              <EngravedRule className="mt-8 max-w-xs text-ink/30" />
+              <p className="mt-6 text-ink-muted max-w-lg font-serif italic">
+                Every response is grounded in evidence, distinguishes fact from interpretation, and cites its sources.
+              </p>
+              <div className="mt-8 flex flex-wrap justify-center gap-3">
+                <ArchivalStamp rotate={-3}>Evidence-graded</ArchivalStamp>
+                <ArchivalStamp rotate={2} tone="crimson">Dissent noted</ArchivalStamp>
+              </div>
             </div>
           ) : (
-            <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
-              {current.messages.map((m) => (
-                <div key={m.id} className={m.role === "user" ? "" : "border-l-2 border-bronze pl-5"}>
+            <article className="max-w-3xl mx-auto px-6 md:px-10 py-12 space-y-10">
+              <header className="border-b border-ink/15 pb-6">
+                <Folio n="001" section={`Dispatch · ${title.toLowerCase()}`} />
+                <h2 className="serif-display text-4xl mt-3 leading-[1.05]">{current.messages[0]?.content ?? title}</h2>
+              </header>
+              {current.messages.map((m, i) => (
+                <div key={m.id} className="ink-bleed-in">
                   {m.role === "user" ? (
-                    <div>
-                      <p className="eyebrow mb-1">You asked</p>
-                      <p className="font-serif italic text-xl text-ink-2 leading-snug">{m.content}</p>
-                    </div>
+                    i === 0 ? null : (
+                      <div className="border-t border-ink/10 pt-6">
+                        <p className="eyebrow mb-2">Follow-up · {String(i).padStart(2, "0")}</p>
+                        <p className="font-serif italic text-2xl text-ink-2 leading-snug">"{m.content}"</p>
+                      </div>
+                    )
                   ) : (
-                    <div className="markdown-body"><ReactMarkdown>{m.content}</ReactMarkdown></div>
+                    <div className="relative pl-6 border-l-2 border-bronze/60">
+                      <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-bronze border-2 border-parchment" />
+                      <p className="eyebrow mb-3">From the archivist</p>
+                      <div className="markdown-body">
+                        <ReactMarkdown>{m.content}</ReactMarkdown>
+                      </div>
+                    </div>
                   )}
                 </div>
               ))}
               {send.isPending && (
-                <div className="border-l-2 border-bronze pl-5 flex items-center gap-2 text-ink-muted text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Consulting the archive…
+                <div className="relative pl-6 border-l-2 border-bronze/60 flex items-center gap-3 text-ink-muted text-sm font-serif italic">
+                  <Loader2 className="h-4 w-4 animate-spin text-bronze-deep" /> The archivist is consulting the stacks…
                 </div>
               )}
-            </div>
+            </article>
           )}
         </div>
 
-        <form onSubmit={submit} className="border-t border-ink/10 bg-parchment/80 backdrop-blur p-4">
-          <div className="max-w-3xl mx-auto flex items-end gap-2">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(e); } }}
-              placeholder={subtitlePlaceholder}
-              rows={2}
-              className="flex-1 resize-none bg-parchment border border-ink/20 rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-bronze"
-            />
-            <button type="submit" disabled={!input.trim() || send.isPending} className="bg-ink text-parchment rounded-sm p-3 hover:bg-ink-2 disabled:opacity-40">
-              {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </button>
+        <form onSubmit={submit} className="border-t border-ink/15 bg-parchment/90 backdrop-blur p-5">
+          <div className="max-w-3xl mx-auto">
+            <div className="flex items-end gap-3 border border-ink/25 focus-within:border-bronze bg-parchment px-4 py-3">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-bronze-deep pb-1.5">Ask ›</span>
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(e); } }}
+                placeholder={subtitlePlaceholder}
+                rows={2}
+                className="flex-1 resize-none bg-transparent text-[15px] font-serif italic text-ink-2 focus:outline-none placeholder:text-ink-muted/60"
+              />
+              <button type="submit" disabled={!input.trim() || send.isPending} className="bg-ink text-parchment p-3 hover:bg-ink-2 disabled:opacity-40 transition">
+                {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </div>
+            <p className="mt-2 text-[10px] font-mono uppercase tracking-widest text-ink-muted text-center">
+              ↵ to send · ⇧↵ for a new line
+            </p>
           </div>
         </form>
       </div>
