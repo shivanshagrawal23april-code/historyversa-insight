@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
+import { shareScenario } from "@/lib/workspace.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/simulate")({
