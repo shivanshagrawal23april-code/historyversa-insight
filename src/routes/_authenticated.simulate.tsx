@@ -267,28 +267,8 @@ function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { sc
         </Section>
       ) : null}
 
-      {analysis.horizons && (
-        <Section title="Horizons of consequence">
-          <div className="space-y-4">
-            {Object.entries(analysis.horizons).map(([k, h]) => (
-              <div key={k} className="grid md:grid-cols-[110px_1fr] gap-4 py-4 border-b border-ink/10 last:border-none">
-                <div>
-                  <p className="font-mono text-xs text-bronze-deep uppercase tracking-wider">{h.period}</p>
-                  {h.confidence && <p className="mt-1 text-[10px] uppercase tracking-wider text-ink-muted">{h.confidence} conf.</p>}
-                </div>
-                <div>
-                  <p className="text-ink-2 leading-relaxed">{h.summary}</p>
-                  {h.effects?.length ? (
-                    <ul className="mt-2 space-y-1 text-sm text-ink-soft">
-                      {h.effects.map((e, i) => <li key={i} className="flex gap-2"><span className="text-bronze mt-1.5 w-1 h-1 rounded-full bg-bronze shrink-0" />{e}</li>)}
-                    </ul>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
+      {/* Horizons rendered above via <HorizonSpine /> */}
+
 
       {analysis.domains && (
         <Section title="Across domains">
