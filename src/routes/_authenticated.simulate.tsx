@@ -170,7 +170,7 @@ function Simulator() {
         ) : !selected ? (
           <div className="p-10"><Loader2 className="h-5 w-5 animate-spin text-bronze" /></div>
         ) : (
-          <ScenarioReport analysis={analysis} title={selected.title} premise={selected.premise} />
+          <ScenarioReport scenarioId={selected.id} analysis={analysis} title={selected.title} premise={selected.premise} onBranch={branchFrom} />
         )}
       </div>
     </div>
