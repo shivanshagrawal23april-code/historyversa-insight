@@ -46,6 +46,7 @@ function Simulator() {
   const [region, setRegion] = useState("");
   const [era, setEra] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const qc = useQueryClient();
 
   const list = useServerFn(listScenarios);
