@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
+import { shareScenario } from "@/lib/workspace.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/simulate")({
@@ -45,6 +46,7 @@ function Simulator() {
   const [region, setRegion] = useState("");
   const [era, setEra] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const qc = useQueryClient();
 
   const list = useServerFn(listScenarios);
@@ -80,6 +82,16 @@ function Simulator() {
 
   const analysis = (selected?.analysis ?? null) as Analysis | null;
 
+  function branchFrom(parentTitle: string, parentPremise: string) {
+    setPremise(`Building on "${parentTitle}" — what if instead, ${parentPremise.replace(/[?.]$/, "").toLowerCase()}, but …`);
+    setSelectedId(null);
+    requestAnimationFrame(() => {
+      promptRef.current?.focus();
+      promptRef.current?.setSelectionRange(promptRef.current.value.length, promptRef.current.value.length);
+      promptRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   return (
     <div className="grid lg:grid-cols-[340px_1fr] min-h-screen">
       {/* Left: history + prompt */}
@@ -97,6 +109,7 @@ function Simulator() {
           <div>
             <label className="eyebrow block mb-1.5">Premise</label>
             <textarea
+              ref={promptRef}
               value={premise}
               onChange={(e) => setPremise(e.target.value)}
               placeholder="What if Napoleon had won at Waterloo?"
@@ -157,7 +170,7 @@ function Simulator() {
         ) : !selected ? (
           <div className="p-10"><Loader2 className="h-5 w-5 animate-spin text-bronze" /></div>
         ) : (
-          <ScenarioReport analysis={analysis} title={selected.title} premise={selected.premise} />
+          <ScenarioReport scenarioId={selected.id} analysis={analysis} title={selected.title} premise={selected.premise} onBranch={branchFrom} />
         )}
       </div>
     </div>
@@ -181,7 +194,7 @@ function EmptyState() {
   );
 }
 
-function ScenarioReport({ analysis, title, premise }: { analysis: Analysis | null; title: string; premise: string }) {
+function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { scenarioId: string; analysis: Analysis | null; title: string; premise: string; onBranch: (t: string, p: string) => void }) {
   if (!analysis) return null;
   if (analysis.error) {
     return (
@@ -210,14 +223,22 @@ function ScenarioReport({ analysis, title, premise }: { analysis: Analysis | nul
     <article className="max-w-4xl mx-auto px-6 md:px-12 py-10 md:py-14">
       {/* Header */}
       <header className="border-b border-ink/15 pb-8">
-        <p className="eyebrow">Scenario report</p>
-        <h1 className="serif-display text-4xl md:text-5xl mt-3 leading-tight">{analysis.title ?? title}</h1>
-        <p className="mt-4 font-serif italic text-xl text-ink-2 leading-snug">"{premise}"</p>
+        <div className="flex items-start justify-between gap-6 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">Scenario report</p>
+            <h1 className="serif-display text-4xl md:text-5xl mt-3 leading-tight">{analysis.title ?? title}</h1>
+            <p className="mt-4 font-serif italic text-xl text-ink-2 leading-snug">"{premise}"</p>
+          </div>
+          <ReportActions scenarioId={scenarioId} onBranch={() => onBranch(analysis.title ?? title, premise)} />
+        </div>
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs">
           {analysis.overall_confidence && <Badge label="Confidence" value={analysis.overall_confidence} />}
           {analysis.overall_probability_of_this_path && <Badge label="Probability of this path" value={analysis.overall_probability_of_this_path} />}
         </div>
       </header>
+
+      {analysis.horizons && <HorizonSpine horizons={analysis.horizons} />}
+
 
       {analysis.abstract && (
         <section className="mt-10">
@@ -246,28 +267,8 @@ function ScenarioReport({ analysis, title, premise }: { analysis: Analysis | nul
         </Section>
       ) : null}
 
-      {analysis.horizons && (
-        <Section title="Horizons of consequence">
-          <div className="space-y-4">
-            {Object.entries(analysis.horizons).map(([k, h]) => (
-              <div key={k} className="grid md:grid-cols-[110px_1fr] gap-4 py-4 border-b border-ink/10 last:border-none">
-                <div>
-                  <p className="font-mono text-xs text-bronze-deep uppercase tracking-wider">{h.period}</p>
-                  {h.confidence && <p className="mt-1 text-[10px] uppercase tracking-wider text-ink-muted">{h.confidence} conf.</p>}
-                </div>
-                <div>
-                  <p className="text-ink-2 leading-relaxed">{h.summary}</p>
-                  {h.effects?.length ? (
-                    <ul className="mt-2 space-y-1 text-sm text-ink-soft">
-                      {h.effects.map((e, i) => <li key={i} className="flex gap-2"><span className="text-bronze mt-1.5 w-1 h-1 rounded-full bg-bronze shrink-0" />{e}</li>)}
-                    </ul>
-                  ) : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
+      {/* Horizons rendered above via <HorizonSpine /> */}
+
 
       {analysis.domains && (
         <Section title="Across domains">
@@ -339,3 +340,126 @@ function Badge({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+function ReportActions({ scenarioId, onBranch }: { scenarioId: string; onBranch: () => void }) {
+  const shareFn = useServerFn(shareScenario);
+  const [copied, setCopied] = useState(false);
+  const share = useMutation({
+    mutationFn: () => shareFn({ data: { scenarioId } }),
+    onSuccess: async (res) => {
+      const url = `${window.location.origin}/r/${res.slug}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        toast.success("Public link copied", { description: url });
+        setTimeout(() => setCopied(false), 2200);
+      } catch {
+        toast.success("Report published", { description: url });
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="flex items-center gap-2 shrink-0">
+      <button
+        onClick={onBranch}
+        title="Branch a follow-up scenario from this one"
+        className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest border border-ink/25 hover:border-bronze hover:text-bronze-deep px-3 py-2 transition"
+      >
+        <CornerDownRight className="h-3 w-3" /> Branch
+      </button>
+      <button
+        onClick={() => share.mutate()}
+        disabled={share.isPending}
+        title="Publish a public share link"
+        className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest bg-ink text-parchment hover:bg-ink-2 px-3 py-2 transition disabled:opacity-50"
+      >
+        {share.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : copied ? <Check className="h-3 w-3" /> : <Share2 className="h-3 w-3" />}
+        {copied ? "Copied" : "Share"}
+      </button>
+    </div>
+  );
+}
+
+// A visual chronology of horizons rendered as an engraved timeline spine.
+function HorizonSpine({ horizons }: { horizons: NonNullable<Analysis["horizons"]> }) {
+  const entries = Object.entries(horizons);
+  const [hover, setHover] = useState<number | null>(null);
+  const conf = (c?: string) => c === "high" ? 1 : c === "medium" ? 0.6 : c === "low" ? 0.3 : 0.5;
+
+  useEffect(() => setHover(null), [horizons]);
+
+  return (
+    <section className="mt-10 -mx-2 md:mx-0">
+      <div className="flex items-baseline justify-between mb-4 px-2">
+        <p className="eyebrow">Chronology of consequence</p>
+        <p className="text-[10px] font-mono uppercase tracking-widest text-ink-muted">
+          Height = confidence · Hover a marker
+        </p>
+      </div>
+      <div className="relative border border-ink/15 bg-parchment-2/40 px-4 md:px-8 pt-14 pb-6 folio-corner">
+        {/* Horizon rail */}
+        <div className="relative h-24">
+          {/* Baseline rule */}
+          <div className="absolute left-0 right-0 top-1/2 border-t border-dashed border-ink/25" />
+          {/* Ticks */}
+          <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }}>
+            {entries.map(([k, h], i) => {
+              const height = 26 + conf(h.confidence) * 36;
+              const active = hover === i;
+              return (
+                <button
+                  key={k}
+                  onMouseEnter={() => setHover(i)}
+                  onFocus={() => setHover(i)}
+                  className="relative group focus:outline-none"
+                  aria-label={h.period}
+                >
+                  {/* vertical mark */}
+                  <span
+                    className={`absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-full block w-px transition-all ${active ? "bg-bronze" : "bg-ink/40 group-hover:bg-bronze"}`}
+                    style={{ height: `${height}px` }}
+                  />
+                  {/* dot */}
+                  <span className={`absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full border-2 border-parchment transition ${active ? "bg-bronze-deep scale-110" : "bg-ink group-hover:bg-bronze-deep"}`} />
+                  {/* period label */}
+                  <span className={`absolute left-1/2 -translate-x-1/2 top-[calc(50%+14px)] text-[10px] font-mono uppercase tracking-widest whitespace-nowrap ${active ? "text-bronze-deep" : "text-ink-muted"}`}>
+                    {h.period}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Detail card */}
+        <div className="mt-8 border-t border-ink/15 pt-5 min-h-[110px] ink-bleed-in" key={hover ?? -1}>
+          {hover === null ? (
+            <p className="font-serif italic text-ink-muted text-sm">
+              Hover or focus any horizon marker to inspect its projected effects and confidence.
+            </p>
+          ) : (
+            <div>
+              <div className="flex items-baseline gap-4">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-bronze-deep">{entries[hover][1].period}</span>
+                {entries[hover][1].confidence && (
+                  <span className="text-[10px] uppercase tracking-widest text-ink-muted">{entries[hover][1].confidence} confidence</span>
+                )}
+              </div>
+              <p className="mt-2 text-ink-2 leading-relaxed">{entries[hover][1].summary}</p>
+              {entries[hover][1].effects?.length ? (
+                <ul className="mt-3 grid md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-ink-soft">
+                  {entries[hover][1].effects.map((e, i) => (
+                    <li key={i} className="flex gap-2"><span className="mt-2 w-1 h-1 rounded-full bg-bronze shrink-0" />{e}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
