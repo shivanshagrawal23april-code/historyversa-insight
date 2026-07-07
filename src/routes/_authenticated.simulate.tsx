@@ -194,7 +194,7 @@ function EmptyState() {
   );
 }
 
-function ScenarioReport({ analysis, title, premise }: { analysis: Analysis | null; title: string; premise: string }) {
+function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { scenarioId: string; analysis: Analysis | null; title: string; premise: string; onBranch: (t: string, p: string) => void }) {
   if (!analysis) return null;
   if (analysis.error) {
     return (
@@ -223,14 +223,22 @@ function ScenarioReport({ analysis, title, premise }: { analysis: Analysis | nul
     <article className="max-w-4xl mx-auto px-6 md:px-12 py-10 md:py-14">
       {/* Header */}
       <header className="border-b border-ink/15 pb-8">
-        <p className="eyebrow">Scenario report</p>
-        <h1 className="serif-display text-4xl md:text-5xl mt-3 leading-tight">{analysis.title ?? title}</h1>
-        <p className="mt-4 font-serif italic text-xl text-ink-2 leading-snug">"{premise}"</p>
+        <div className="flex items-start justify-between gap-6 flex-wrap">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">Scenario report</p>
+            <h1 className="serif-display text-4xl md:text-5xl mt-3 leading-tight">{analysis.title ?? title}</h1>
+            <p className="mt-4 font-serif italic text-xl text-ink-2 leading-snug">"{premise}"</p>
+          </div>
+          <ReportActions scenarioId={scenarioId} onBranch={() => onBranch(analysis.title ?? title, premise)} />
+        </div>
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs">
           {analysis.overall_confidence && <Badge label="Confidence" value={analysis.overall_confidence} />}
           {analysis.overall_probability_of_this_path && <Badge label="Probability of this path" value={analysis.overall_probability_of_this_path} />}
         </div>
       </header>
+
+      {analysis.horizons && <HorizonSpine horizons={analysis.horizons} />}
+
 
       {analysis.abstract && (
         <section className="mt-10">
