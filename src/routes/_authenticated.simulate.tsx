@@ -109,6 +109,7 @@ function Simulator() {
           <div>
             <label className="eyebrow block mb-1.5">Premise</label>
             <textarea
+              ref={promptRef}
               value={premise}
               onChange={(e) => setPremise(e.target.value)}
               placeholder="What if Napoleon had won at Waterloo?"
