@@ -82,6 +82,16 @@ function Simulator() {
 
   const analysis = (selected?.analysis ?? null) as Analysis | null;
 
+  function branchFrom(parentTitle: string, parentPremise: string) {
+    setPremise(`Building on "${parentTitle}" — what if instead, ${parentPremise.replace(/[?.]$/, "").toLowerCase()}, but …`);
+    setSelectedId(null);
+    requestAnimationFrame(() => {
+      promptRef.current?.focus();
+      promptRef.current?.setSelectionRange(promptRef.current.value.length, promptRef.current.value.length);
+      promptRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   return (
     <div className="grid lg:grid-cols-[340px_1fr] min-h-screen">
       {/* Left: history + prompt */}
