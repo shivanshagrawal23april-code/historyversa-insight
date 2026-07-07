@@ -360,3 +360,126 @@ function Badge({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+function ReportActions({ scenarioId, onBranch }: { scenarioId: string; onBranch: () => void }) {
+  const shareFn = useServerFn(shareScenario);
+  const [copied, setCopied] = useState(false);
+  const share = useMutation({
+    mutationFn: () => shareFn({ data: { scenarioId } }),
+    onSuccess: async (res) => {
+      const url = `${window.location.origin}/r/${res.slug}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        toast.success("Public link copied", { description: url });
+        setTimeout(() => setCopied(false), 2200);
+      } catch {
+        toast.success("Report published", { description: url });
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <div className="flex items-center gap-2 shrink-0">
+      <button
+        onClick={onBranch}
+        title="Branch a follow-up scenario from this one"
+        className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest border border-ink/25 hover:border-bronze hover:text-bronze-deep px-3 py-2 transition"
+      >
+        <CornerDownRight className="h-3 w-3" /> Branch
+      </button>
+      <button
+        onClick={() => share.mutate()}
+        disabled={share.isPending}
+        title="Publish a public share link"
+        className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest bg-ink text-parchment hover:bg-ink-2 px-3 py-2 transition disabled:opacity-50"
+      >
+        {share.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : copied ? <Check className="h-3 w-3" /> : <Share2 className="h-3 w-3" />}
+        {copied ? "Copied" : "Share"}
+      </button>
+    </div>
+  );
+}
+
+// A visual chronology of horizons rendered as an engraved timeline spine.
+function HorizonSpine({ horizons }: { horizons: NonNullable<Analysis["horizons"]> }) {
+  const entries = Object.entries(horizons);
+  const [hover, setHover] = useState<number | null>(null);
+  const conf = (c?: string) => c === "high" ? 1 : c === "medium" ? 0.6 : c === "low" ? 0.3 : 0.5;
+
+  useEffect(() => setHover(null), [horizons]);
+
+  return (
+    <section className="mt-10 -mx-2 md:mx-0">
+      <div className="flex items-baseline justify-between mb-4 px-2">
+        <p className="eyebrow">Chronology of consequence</p>
+        <p className="text-[10px] font-mono uppercase tracking-widest text-ink-muted">
+          Height = confidence · Hover a marker
+        </p>
+      </div>
+      <div className="relative border border-ink/15 bg-parchment-2/40 px-4 md:px-8 pt-14 pb-6 folio-corner">
+        {/* Horizon rail */}
+        <div className="relative h-24">
+          {/* Baseline rule */}
+          <div className="absolute left-0 right-0 top-1/2 border-t border-dashed border-ink/25" />
+          {/* Ticks */}
+          <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }}>
+            {entries.map(([k, h], i) => {
+              const height = 26 + conf(h.confidence) * 36;
+              const active = hover === i;
+              return (
+                <button
+                  key={k}
+                  onMouseEnter={() => setHover(i)}
+                  onFocus={() => setHover(i)}
+                  className="relative group focus:outline-none"
+                  aria-label={h.period}
+                >
+                  {/* vertical mark */}
+                  <span
+                    className={`absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-full block w-px transition-all ${active ? "bg-bronze" : "bg-ink/40 group-hover:bg-bronze"}`}
+                    style={{ height: `${height}px` }}
+                  />
+                  {/* dot */}
+                  <span className={`absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full border-2 border-parchment transition ${active ? "bg-bronze-deep scale-110" : "bg-ink group-hover:bg-bronze-deep"}`} />
+                  {/* period label */}
+                  <span className={`absolute left-1/2 -translate-x-1/2 top-[calc(50%+14px)] text-[10px] font-mono uppercase tracking-widest whitespace-nowrap ${active ? "text-bronze-deep" : "text-ink-muted"}`}>
+                    {h.period}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Detail card */}
+        <div className="mt-8 border-t border-ink/15 pt-5 min-h-[110px] ink-bleed-in" key={hover ?? -1}>
+          {hover === null ? (
+            <p className="font-serif italic text-ink-muted text-sm">
+              Hover or focus any horizon marker to inspect its projected effects and confidence.
+            </p>
+          ) : (
+            <div>
+              <div className="flex items-baseline gap-4">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-bronze-deep">{entries[hover][1].period}</span>
+                {entries[hover][1].confidence && (
+                  <span className="text-[10px] uppercase tracking-widest text-ink-muted">{entries[hover][1].confidence} confidence</span>
+                )}
+              </div>
+              <p className="mt-2 text-ink-2 leading-relaxed">{entries[hover][1].summary}</p>
+              {entries[hover][1].effects?.length ? (
+                <ul className="mt-3 grid md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-ink-soft">
+                  {entries[hover][1].effects.map((e, i) => (
+                    <li key={i} className="flex gap-2"><span className="mt-2 w-1 h-1 rounded-full bg-bronze shrink-0" />{e}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
