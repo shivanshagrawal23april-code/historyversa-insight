@@ -10,6 +10,7 @@ import { toast } from "sonner";
 const search = z.object({ redirect: z.string().optional() });
 
 export const Route = createFileRoute("/auth")({
+  ssr: false,
   validateSearch: search,
   component: AuthPage,
 });

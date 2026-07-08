@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, Link, useLocation } from "@tanstack/react-router";
-import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen } from "lucide-react";
+import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen, Network } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -20,6 +20,7 @@ const WORKSPACE = [
   { to: "/home", label: "The Reading Room", icon: Home, folio: "i" },
   { to: "/projects", label: "Projects", icon: FolderOpen, folio: "ii" },
   { to: "/library", label: "Library", icon: Library, folio: "iii" },
+  { to: "/atlas", label: "Atlas & Graph", icon: Network, folio: "iv" },
 ] as const;
 
 const NAV = [

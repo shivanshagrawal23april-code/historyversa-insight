@@ -1,91 +1,77 @@
-# HistoryVerse AI — Full build (all three phases)
+## Goal
 
-You've asked for Phases 1, 2, and 3 in one pass. I'll deliver a single large build with the maximum coherent scope. To keep every piece production-quality rather than shipping thin stubs, a few items from Phase 3 (real-time multi-user collaboration, voice input, Zotero sync, DOCX/LaTeX export, full multilingual output, a dedicated graph database) are called out explicitly at the bottom — they either need weeks of infra work or third-party services that aren't wired into Lovable Cloud. Everything else lands.
+Turn HistoryVerse from a set of chat surfaces into an interconnected research platform. This pass ships two deeply-integrated modules on the current stack (TanStack Start + Lovable Cloud + Lovable AI), matching the editorial visual identity already established.
 
-## Foundation — evidence + workspace layer
+## What ships
 
-**Schema (one migration, RLS + GRANTs on every table):**
-- `projects` — user_id, title, description, cover, is_public, slug
-- `bookmarks`, `notes` (body_md + jsonb anchors), `citations` (dedup cache), `entities` (people/places/civs/events for the knowledge graph), `entity_edges` (typed relationships), `shared_reports` (public snapshots, `TO anon` SELECT), `timeline_events`, `atlas_snapshots`, `civ_simulations`, `nation_simulations`, `future_projections`
-- Add `project_id` to `scenarios`, `chat_threads`; add `evidence jsonb`, `confidence numeric` to `chat_messages`
+### 1. Research Workspace (`/workspace/$projectId`)
 
-**Evidence contract:** every AI output includes `{claim, kind: fact|interpretation|projection|speculation, confidence: 0–1, sources[]}`. Rendered uniformly via inline `[n]` citation chips + a right-hand Evidence Panel with source cards, confidence meter, and "related research" links.
+An enterprise-grade workspace where a Project ties together notes, sources, entities, scenarios, and citations.
 
-**Streaming everywhere:** all AI calls migrate from raw-fetch to the AI SDK + Lovable Gateway provider helper. `streamText` + `toUIMessageStreamResponse`, structured sections stream progressively, citations surface as they arrive with a live progress indicator and stop/retry.
+- **Three-pane editorial layout**: resizable left rail (project index), center canvas (notes/report), right dossier (citations + entities). Uses `react-resizable-panels` (already viable) with persisted widths per user.
+- **Rich note editor**: TipTap with a restrained editorial toolbar (H2/H3, quote, callout, footnote, citation chip). Auto-save via debounced `createServerFn` mutation with optimistic Query cache.
+- **Citations as first-class objects**: each `[n]` chip in a note links to a `sources` row (URL, title, author, year, excerpt). Inline hover reveals excerpt + confidence badge.
+- **Evidence tree per claim**: right-panel view shows parent claim → supporting sources → contradicting sources, folded from AI extraction.
+- **Version history**: append-only `note_versions` table; timeline scrubber restores any snapshot.
+- **Report export**: server function composes notes → markdown → printable "monograph" view at `/workspace/$id/report` (already-styled `.markdown-body`, drop cap, folio corners).
+- **Cross-linking**: `@` mentions an entity, `#` mentions a scenario; both resolve to internal routes and pull into the dossier.
 
-**Command bar:** global `⌘K` bar with intent classification server fn — routes queries to Explorer / Simulator / Figure / Debate / Timeline / Atlas / Civ / Nation / Future with the query pre-filled.
+### 2. Knowledge Graph & Historical Atlas (`/atlas`)
 
-## Signed-in home — premium editorial workspace
+One canvas, two lenses on the same entities table, so nothing is siloed.
 
-- Top: large command bar ("Ask anything about history, explore a civilization, compare figures, or run a what-if…")
-- Below, editorial sections wired to real data: **Continue Research**, **Featured Simulations**, **Trending in History**, **Explore Civilizations**, **Today in History**, **Recommended for You**, **Recently Viewed**
-- Left rail: Projects, Home, Library (notes/bookmarks/exports), Settings; right rail: Evidence Panel (context-aware)
-- First-run onboarding tour (3 steps) + example gallery + quick-start templates per mode
+- **Graph lens**: `react-force-graph-2d` rendering `entities` + `entity_edges` (both tables already exist). Node color by kind (person/place/event/idea), edge weight by relationship strength. Editorial styling — parchment background, bronze edges, hand-drawn feel via SVG filter.
+- **Atlas lens**: MapLibre GL with a muted historical basemap. Places from `entities` (lat/lng) render as engraved markers; a time-slider filters by `date_start`/`date_end`.
+- **Shared selection state** in URL search params (`?entity=…&t=1450`) so graph ↔ map ↔ workspace all sync.
+- **Detail drawer**: any entity opens a dossier with description, related entities, scenarios that reference it, and a "Cite in current project" action.
+- **Seeded content**: migration seeds ~120 canonical entities and ~250 edges so the graph is meaningful on first load; users add more via a "+ Entity" form or by extracting from an Explorer response.
 
-## Modules (all fully built, no shells)
+### 3. Connective tissue (small but essential)
 
-Each has its own structured UI, streaming AI, evidence panel, save-to-project, share URL, and PDF/Markdown export.
+- **Global command palette** (already scaffolded) gains: jump to any project, entity, scenario, note; run "Ask across my library" (RAG-lite over notes + sources using pgvector — schema only in this pass, retrieval stubbed to keyword search until embeddings land).
+- **Explorer → Workspace bridge**: "Save to project" on any assistant response creates a note + citations; "Add to graph" extracts entities.
+- **Simulator → Workspace bridge**: scenario reports get a "Open as project" that seeds notes + evidence tree.
+- **Fix hydration mismatch** on `/auth` surfaced in runtime errors (Suspense/div mismatch inside AuthPage).
 
-1. **Alternate History Simulator** — horizon tabs (0/5/10/25/50/100y), per-horizon effects, cross-domain grid (political/economic/military/cultural/technological/demographic), competing interpretations, confidence meter, counter-scenarios, variable sliders that re-run
-2. **Historical Explorer** — streaming structured chat: Context · Figures · Timeline · Comparisons · Sources with inline citations
-3. **Figure Interviews** — persona-grounded, "historian's note" break-character banner, sources block, figure network preview
-4. **Historiographical Debate** — side-by-side positions, weight-of-evidence panel, open-questions block
-5. **Timeline Intelligence** — zoomable SVG timeline (decade → year → day tiers), category filter chips (wars/science/economy/religion/culture/tech/geography), events stream in from AI; click to open evidence
-6. **Historical Atlas** — SVG world map (Natural Earth topojson) with year scrubber; AI-generated period summary + border/trade-route/migration overlays generated on demand for the selected year
-7. **Civilization Builder** — parameter panel (economy/military/diplomacy/religion/tech/population/agriculture/trade/governance sliders), simulate over decades/centuries, decline curve chart, event log
-8. **Nation Simulator** — modern-state variant with policy sliders + geopolitical impact readout
-9. **Future Projection** — same engine, forward horizons (25/50/100y), branching scenario tree
-10. **Figure Network** — force-directed graph (react-force-graph) of mentors/rivals/successors/dynasties/influence, generated on demand and cached in `entity_edges`
+## Data model (migration)
 
-## Historical Knowledge Graph
+New tables, all RLS-scoped to `auth.uid()` via existing `projects.user_id`:
 
-Postgres-backed via `entities` + `entity_edges` (typed: mentor_of, ruled, succeeded, contemporary_of, influenced, fought, allied_with, founded, invented). Populated incrementally as AI outputs mention entities; deduped by canonical key. Powers Figure Network, cross-module "see also" suggestions, and search.
+- `sources` — id, project_id, title, author, year, url, excerpt, kind, confidence
+- `note_versions` — id, note_id, body, created_at
+- `note_citations` — id, note_id, source_id, anchor
+- `entity_places` — entity_id, lat, lng, date_start, date_end (extends existing `entities` without changing it)
+- `project_entities` — project_id, entity_id (many-to-many pins)
+- `note_embeddings` — id, note_id, embedding vector(1536) *(schema only; enable pgvector)*
 
-## Research workspace
+Existing tables reused as-is: `projects`, `notes`, `entities`, `entity_edges`, `scenarios`, `chat_threads`, `chat_messages`.
 
-- Projects contain scenarios, threads, timelines, civ/nation sims, notes, bookmarks
-- Notes: rich-text markdown attached to any surface with jsonb anchors (highlight spans on messages/scenario sections)
-- Bookmarks on any entity/event/message
-- Version history for scenarios (jsonb snapshots on each re-run)
-- Public share: `/r/$slug` route with SEO metadata, OG title/description derived from the report; server-generated OG image via a text-to-image server route
-- Search across projects/threads/scenarios/notes (Postgres full-text)
+Every new public table gets `GRANT` + RLS + owner policies in the same migration.
 
-## Exports
+## Architecture notes (technical)
 
-- **Markdown** — client-side generation, immediate download
-- **PDF** — server route renders HTML with print stylesheet → PDF via a Worker-compatible generator; falls back to browser print if the runtime can't render server-side
-- **Citations** — APA / MLA / Chicago / **BibTeX** formatting, generated from the `citations` table
-- **DOCX / LaTeX** — deferred (see bottom); Markdown covers the same content and Pandoc handles the conversion locally
+- All data access via `createServerFn` + `requireSupabaseAuth`; loaders use `ensureQueryData` + `useSuspenseQuery` (Query default read shape).
+- Autosave = `useMutation` with optimistic update on the note query key; invalidate versions on success.
+- Graph/atlas load through one `getAtlas` server fn returning `{entities, edges, places}` — single round-trip, cached with `staleTime: 5min`.
+- URL is the source of truth for atlas state (`validateSearch` + `loaderDeps`).
+- Panel widths persisted in `profiles.ui_prefs` jsonb (added in migration).
+- Bundle: dynamically import MapLibre and force-graph so the atlas route stays code-split.
+- Keep the parchment/bronze design tokens; no new colors, no glassmorphism.
 
-## Design language
+## Explicitly out of scope this pass
 
-Archival Editorial preserved and extended — parchment/ink/bronze palette, serif display, existing tokens kept. New tokens added for evidence chips, confidence meters, timeline strata, map layers, graph edges. Light mode is the canonical experience; dark mode ("Reading Room") added as a second theme. Motion via framer-motion, subtle and cinematic — page transitions, streaming shimmer, timeline scrub inertia.
+Real-time multi-cursor collaboration, MFA, billing/admin, WebSocket presence, full RAG (embeddings generation + retrieval), PDF/OCR ingestion, Prisma/Redis/tRPC swap. Schema hooks are laid for RAG so it can land next pass without rework.
 
-## Technical architecture
+## Deliverables
 
-- TanStack Start + Lovable Cloud (Supabase) + Lovable AI Gateway (Gemini 3 Flash default; heavier reasoning tasks — simulator, debate synthesis — use `openai/gpt-5` with `service_tier: priority`)
-- AI SDK provider helper for all model calls (streaming + structured output + `stopWhen(stepCountIs(50))`)
-- Zod schemas for validation on server-fn inputs; evidence limits stated in prompts, not enforced in `Output.object` (per Gateway guidance) with `NoObjectGeneratedError` fallback
-- New public tables ship with `GRANT` + RLS in the same migration; `TO anon` only on `shared_reports` snapshot table
-- `_authenticated` subtree keeps managed layout; public share routes at top level
-- Public share OG image via `/api/og/$slug` server route
-- Analytics-lite: server-side page/event log to a `usage_events` table (for personalized recommendations)
-
-## Explicitly deferred (need infra outside a single build)
-
-These aren't cut for scope-of-work reasons — they need services or infra that a single-turn build can't stand up responsibly:
-
-- **Real-time multi-user collaboration** on projects/notes (needs presence, CRDT/OT; would be shallow if faked)
-- **Voice input** (needs mic permission flow, STT model wiring, streaming transcription UX)
-- **Full multilingual output** beyond passing a language hint to the prompt (real i18n = translated UI strings + RTL + locale-aware citations)
-- **Zotero / Mendeley sync** (external OAuth apps required)
-- **DOCX and LaTeX exports** (each needs its own Worker-compatible generator; Markdown output is provided instead)
-- **Dedicated graph database** — knowledge graph runs on Postgres via `entities`/`entity_edges`, which handles the scale of a research app cleanly; Neo4j-style tooling is unnecessary at this stage
-
-I can add any of these in follow-up turns once the core is live.
-
-## What this will look like when done
-
-A single sign-in, then a cinematic editorial workspace. Command bar routes intent to any module. Every module produces sourced, streaming, structured output with an evidence panel. Everything saves to projects, exports as PDF or Markdown with real citations, and shares as a public SEO'd URL. The knowledge graph quietly connects it all under the surface.
-
-Approve and I'll build it end-to-end.
+```text
+src/routes/_authenticated.workspace.$projectId.tsx   (three-pane workspace)
+src/routes/_authenticated.workspace.$projectId.report.tsx
+src/routes/_authenticated.atlas.tsx                  (graph + map lenses)
+src/components/workspace/{ProjectRail,NoteEditor,Dossier,CitationChip,VersionScrubber,EvidenceTree}.tsx
+src/components/atlas/{GraphCanvas,MapCanvas,EntityDrawer,LensToggle,TimeSlider}.tsx
+src/lib/workspace.functions.ts    (extend: notes CRUD, versions, citations, sources)
+src/lib/atlas.functions.ts        (new: getAtlas, upsertEntity, upsertEdge, upsertPlace)
+supabase migration                (tables above, RLS, GRANTs, pgvector extension, seed data)
+src/routes/auth.tsx               (hydration fix)
+```

@@ -221,6 +221,150 @@ export type Database = {
           },
         ]
       }
+      entity_places: {
+        Row: {
+          created_at: string
+          date_end: number | null
+          date_start: number | null
+          entity_id: string
+          lat: number
+          lng: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          date_end?: number | null
+          date_start?: number | null
+          entity_id: string
+          lat: number
+          lng: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          date_end?: number | null
+          date_start?: number | null
+          entity_id?: string
+          lat?: number
+          lng?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entity_places_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: true
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_citations: {
+        Row: {
+          anchor: string | null
+          created_at: string
+          id: string
+          note_id: string
+          source_id: string
+          user_id: string
+        }
+        Insert: {
+          anchor?: string | null
+          created_at?: string
+          id?: string
+          note_id: string
+          source_id: string
+          user_id: string
+        }
+        Update: {
+          anchor?: string | null
+          created_at?: string
+          id?: string
+          note_id?: string
+          source_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_citations_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "note_citations_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_embeddings: {
+        Row: {
+          embedding: string | null
+          note_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          embedding?: string | null
+          note_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          embedding?: string | null
+          note_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_embeddings_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: true
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_versions: {
+        Row: {
+          body_md: string
+          created_at: string
+          id: string
+          note_id: string
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          body_md: string
+          created_at?: string
+          id?: string
+          note_id: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          body_md?: string
+          created_at?: string
+          id?: string
+          note_id?: string
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_versions_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notes: {
         Row: {
           anchors: Json | null
@@ -275,6 +419,7 @@ export type Database = {
           display_name: string | null
           headline: string | null
           id: string
+          ui_prefs: Json
           updated_at: string
         }
         Insert: {
@@ -283,6 +428,7 @@ export type Database = {
           display_name?: string | null
           headline?: string | null
           id: string
+          ui_prefs?: Json
           updated_at?: string
         }
         Update: {
@@ -291,9 +437,46 @@ export type Database = {
           display_name?: string | null
           headline?: string | null
           id?: string
+          ui_prefs?: Json
           updated_at?: string
         }
         Relationships: []
+      }
+      project_entities: {
+        Row: {
+          created_at: string
+          entity_id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_entities_entity_id_fkey"
+            columns: ["entity_id"]
+            isOneToOne: false
+            referencedRelation: "entities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_entities_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       projects: {
         Row: {
@@ -422,6 +605,59 @@ export type Database = {
           view_count?: number
         }
         Relationships: []
+      }
+      sources: {
+        Row: {
+          author: string | null
+          confidence: number | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          kind: string
+          project_id: string | null
+          title: string
+          updated_at: string
+          url: string | null
+          user_id: string
+          year: number | null
+        }
+        Insert: {
+          author?: string | null
+          confidence?: number | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind?: string
+          project_id?: string | null
+          title: string
+          updated_at?: string
+          url?: string | null
+          user_id: string
+          year?: number | null
+        }
+        Update: {
+          author?: string | null
+          confidence?: number | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind?: string
+          project_id?: string | null
+          title?: string
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sources_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       usage_events: {
         Row: {
