@@ -24,6 +24,8 @@ import { Route as AuthenticatedFiguresRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedExploreRouteImport } from './routes/_authenticated.explore'
 import { Route as AuthenticatedDebateRouteImport } from './routes/_authenticated.debate'
 import { Route as AuthenticatedCivilizationsRouteImport } from './routes/_authenticated.civilizations'
+import { Route as AuthenticatedAtlasRouteImport } from './routes/_authenticated.atlas'
+import { Route as AuthenticatedWorkspaceProjectIdRouteImport } from './routes/_authenticated.workspace.$projectId'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -100,10 +102,22 @@ const AuthenticatedCivilizationsRoute =
     path: '/civilizations',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedAtlasRoute = AuthenticatedAtlasRouteImport.update({
+  id: '/atlas',
+  path: '/atlas',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedWorkspaceProjectIdRoute =
+  AuthenticatedWorkspaceProjectIdRouteImport.update({
+    id: '/workspace/$projectId',
+    path: '/workspace/$projectId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/atlas': typeof AuthenticatedAtlasRoute
   '/civilizations': typeof AuthenticatedCivilizationsRoute
   '/debate': typeof AuthenticatedDebateRoute
   '/explore': typeof AuthenticatedExploreRoute
@@ -116,10 +130,12 @@ export interface FileRoutesByFullPath {
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
   '/r/$slug': typeof RSlugRoute
+  '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/atlas': typeof AuthenticatedAtlasRoute
   '/civilizations': typeof AuthenticatedCivilizationsRoute
   '/debate': typeof AuthenticatedDebateRoute
   '/explore': typeof AuthenticatedExploreRoute
@@ -132,12 +148,14 @@ export interface FileRoutesByTo {
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
   '/r/$slug': typeof RSlugRoute
+  '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/_authenticated/atlas': typeof AuthenticatedAtlasRoute
   '/_authenticated/civilizations': typeof AuthenticatedCivilizationsRoute
   '/_authenticated/debate': typeof AuthenticatedDebateRoute
   '/_authenticated/explore': typeof AuthenticatedExploreRoute
@@ -150,12 +168,14 @@ export interface FileRoutesById {
   '/_authenticated/simulate': typeof AuthenticatedSimulateRoute
   '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
   '/r/$slug': typeof RSlugRoute
+  '/_authenticated/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/atlas'
     | '/civilizations'
     | '/debate'
     | '/explore'
@@ -168,10 +188,12 @@ export interface FileRouteTypes {
     | '/simulate'
     | '/timeline'
     | '/r/$slug'
+    | '/workspace/$projectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/atlas'
     | '/civilizations'
     | '/debate'
     | '/explore'
@@ -184,11 +206,13 @@ export interface FileRouteTypes {
     | '/simulate'
     | '/timeline'
     | '/r/$slug'
+    | '/workspace/$projectId'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/_authenticated/atlas'
     | '/_authenticated/civilizations'
     | '/_authenticated/debate'
     | '/_authenticated/explore'
@@ -201,6 +225,7 @@ export interface FileRouteTypes {
     | '/_authenticated/simulate'
     | '/_authenticated/timeline'
     | '/r/$slug'
+    | '/_authenticated/workspace/$projectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -317,10 +342,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCivilizationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/atlas': {
+      id: '/_authenticated/atlas'
+      path: '/atlas'
+      fullPath: '/atlas'
+      preLoaderRoute: typeof AuthenticatedAtlasRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/workspace/$projectId': {
+      id: '/_authenticated/workspace/$projectId'
+      path: '/workspace/$projectId'
+      fullPath: '/workspace/$projectId'
+      preLoaderRoute: typeof AuthenticatedWorkspaceProjectIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAtlasRoute: typeof AuthenticatedAtlasRoute
   AuthenticatedCivilizationsRoute: typeof AuthenticatedCivilizationsRoute
   AuthenticatedDebateRoute: typeof AuthenticatedDebateRoute
   AuthenticatedExploreRoute: typeof AuthenticatedExploreRoute
@@ -332,9 +372,11 @@ interface AuthenticatedRouteChildren {
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedSimulateRoute: typeof AuthenticatedSimulateRoute
   AuthenticatedTimelineRoute: typeof AuthenticatedTimelineRoute
+  AuthenticatedWorkspaceProjectIdRoute: typeof AuthenticatedWorkspaceProjectIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAtlasRoute: AuthenticatedAtlasRoute,
   AuthenticatedCivilizationsRoute: AuthenticatedCivilizationsRoute,
   AuthenticatedDebateRoute: AuthenticatedDebateRoute,
   AuthenticatedExploreRoute: AuthenticatedExploreRoute,
@@ -346,6 +388,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedSimulateRoute: AuthenticatedSimulateRoute,
   AuthenticatedTimelineRoute: AuthenticatedTimelineRoute,
+  AuthenticatedWorkspaceProjectIdRoute: AuthenticatedWorkspaceProjectIdRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -361,13 +404,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

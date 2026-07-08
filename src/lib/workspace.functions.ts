@@ -309,3 +309,124 @@ export const getHomeFeed = createServerFn({ method: "GET" })
       bookmarks: bookmarks.data ?? [],
     };
   });
+
+// ================= SOURCES =================
+import type {} from "@/integrations/supabase/types";
+
+export const listSources = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ projectId: z.string().uuid().optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    let q = context.supabase.from("sources").select("*").order("created_at", { ascending: false });
+    if (data.projectId) q = q.eq("project_id", data.projectId);
+    const { data: rows, error } = await q;
+    if (error) throw error;
+    return rows ?? [];
+  });
+
+export const upsertSource = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({
+      id: z.string().uuid().optional(),
+      project_id: z.string().uuid().nullable().optional(),
+      title: z.string().min(1).max(300),
+      author: z.string().max(200).optional(),
+      year: z.number().int().min(-4000).max(3000).optional(),
+      url: z.string().url().max(1000).optional(),
+      excerpt: z.string().max(4000).optional(),
+      kind: z.string().max(40).default("reference"),
+      confidence: z.number().min(0).max(1).default(0.75),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    if (data.id) {
+      const { data: row, error } = await context.supabase
+        .from("sources")
+        .update({
+          title: data.title, author: data.author ?? null, year: data.year ?? null,
+          url: data.url ?? null, excerpt: data.excerpt ?? null, kind: data.kind, confidence: data.confidence,
+        })
+        .eq("id", data.id).select().single();
+      if (error) throw error;
+      return row;
+    }
+    const { data: row, error } = await context.supabase.from("sources").insert({
+      user_id: context.userId,
+      project_id: data.project_id ?? null,
+      title: data.title, author: data.author ?? null, year: data.year ?? null,
+      url: data.url ?? null, excerpt: data.excerpt ?? null, kind: data.kind, confidence: data.confidence,
+    }).select().single();
+    if (error) throw error;
+    return row;
+  });
+
+export const deleteSource = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("sources").delete().eq("id", data.id);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+// ================= NOTE VERSIONS =================
+
+export const listNoteVersions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ noteId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("note_versions")
+      .select("id, body_md, title, created_at")
+      .eq("note_id", data.noteId)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return rows ?? [];
+  });
+
+export const restoreNoteVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ versionId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: ver, error } = await context.supabase.from("note_versions").select("note_id, body_md, title").eq("id", data.versionId).single();
+    if (error) throw error;
+    const { data: row, error: uErr } = await context.supabase.from("notes")
+      .update({ body_md: ver.body_md, title: ver.title })
+      .eq("id", ver.note_id).select().single();
+    if (uErr) throw uErr;
+    return row;
+  });
+
+// ================= PROJECT DETAIL =================
+
+export const getProject = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const [proj, notes, sources, pinned] = await Promise.all([
+      context.supabase.from("projects").select("*").eq("id", data.id).single(),
+      context.supabase.from("notes").select("id, title, body_md, updated_at, created_at").eq("project_id", data.id).order("updated_at", { ascending: false }),
+      context.supabase.from("sources").select("*").eq("project_id", data.id).order("created_at", { ascending: false }),
+      context.supabase.from("project_entities").select("entity_id, entities(id, name, kind, era, brief)").eq("project_id", data.id),
+    ]);
+    if (proj.error) throw proj.error;
+    return {
+      project: proj.data,
+      notes: notes.data ?? [],
+      sources: sources.data ?? [],
+      entities: (pinned.data ?? []).map((r) => r.entities).filter(Boolean),
+    };
+  });
+
+export const pinEntity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ projectId: z.string().uuid(), entityId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("project_entities").insert({
+      project_id: data.projectId, entity_id: data.entityId, user_id: context.userId,
+    });
+    if (error && !error.message.includes("duplicate")) throw error;
+    return { ok: true };
+  });
