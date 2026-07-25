@@ -43,10 +43,10 @@ export function ArchivalStamp({
 }) {
   const color =
     tone === "crimson"
-      ? "border-[#7A2E1F] text-[#7A2E1F]"
+      ? "border-[#9B3B2C] text-[#C7574A]"
       : tone === "ink"
-      ? "border-ink text-ink"
-      : "border-bronze text-bronze-deep";
+      ? "border-[#F4EEE1]/50 text-ivory"
+      : "border-[#D4B26A] text-gold";
   return (
     <span
       className={`inline-flex items-center gap-2 border-2 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em] rounded-[2px] opacity-80 ${color} ${className}`}

@@ -4,6 +4,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ═══════════════════════════════════════════════════════════════════
+   HISTORYVERSE — Deep Obsidian Museum Palette
+   Design references: Apple · Linear · Arc · National Geographic ·
+   Netflix Documentary · Bloomberg Terminal · Britannica
+   ═══════════════════════════════════════════════════════════════════ */
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -30,54 +36,82 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-parchment: #F4EEE1;
-  --color-parchment-2: #EDE4D0;
-  --color-parchment-3: #E4D9C0;
-  --color-ink: #1A1611;
-  --color-ink-2: #3D2817;
-  --color-ink-soft: #4A3D2B;
-  --color-bronze: #8B6F3E;
-  --color-bronze-deep: #6B5325;
-  --color-crimson: #7A2E1F;
+  /* ─── Museum obsidian scale ─── */
+  --color-obsidian:   #08090C;   /* deepest — behind everything */
+  --color-obsidian-2: #0C0E13;   /* body background */
+  --color-obsidian-3: #10131A;   /* elevated */
+  --color-charcoal:   #14181F;   /* rich charcoal */
+  --color-graphite:   #191E27;   /* cards */
+  --color-graphite-2: #22283333; /* card hover */
+  --color-slate:      #2A3140;   /* subtle borders */
+  --color-slate-2:    #3A4356;   /* dividers */
+
+  /* ─── Warm accents (antique gold family) ─── */
+  --color-gold:       #D4B26A;   /* antique gold — headline accent */
+  --color-gold-2:     #B8934A;   /* deeper gold */
+  --color-bronze:     #8B6F3E;   /* deep bronze */
+  --color-bronze-deep:#6B5325;   /* deepest bronze */
+  --color-ivory:      #F4EEE1;   /* warm ivory — hero text */
+  --color-ivory-2:    #E8DFC9;
+
+  /* ─── Cool accents (research/data) ─── */
+  --color-azure:      #7CA7D9;   /* subtle blue — links/data */
+  --color-azure-deep: #4A7BB0;
+  --color-verdigris:  #6B9E9A;   /* verdigris — patina */
+  --color-crimson:    #9B3B2C;   /* dissent / caution */
+
+  /* ─── Text (on dark) ─── */
+  --color-parchment:  #F4EEE1;   /* NB: keeps legacy token name; now means warm ivory */
+  --color-parchment-2:#E8DFC9;
+  --color-parchment-3:#C9BFA6;
+  --color-ink:        #F4EEE1;   /* legacy alias, now light on dark */
+  --color-ink-2:      #C9BFA6;
+  --color-ink-soft:   #9AA0AC;
+  --color-ink-muted:  #6E7583;
 
   --font-serif: "Cormorant Garamond", "EB Garamond", Georgia, serif;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans:  "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono:  "JetBrains Mono", ui-monospace, monospace;
 }
 
 :root {
   --radius: 0.375rem;
-  --background: #F4EEE1;
-  --foreground: #1A1611;
-  --card: #FBF7EC;
-  --card-foreground: #1A1611;
-  --popover: #FBF7EC;
-  --popover-foreground: #1A1611;
-  --primary: #1A1611;
-  --primary-foreground: #F4EEE1;
-  --secondary: #EDE4D0;
-  --secondary-foreground: #1A1611;
-  --muted: #EDE4D0;
-  --muted-foreground: #6B5F4A;
-  --accent: #8B6F3E;
-  --accent-foreground: #F4EEE1;
-  --destructive: #7A2E1F;
+  --background: #0C0E13;
+  --foreground: #F4EEE1;
+  --card: #191E27;
+  --card-foreground: #F4EEE1;
+  --popover: #14181F;
+  --popover-foreground: #F4EEE1;
+  --primary: #D4B26A;
+  --primary-foreground: #08090C;
+  --secondary: #22283A;
+  --secondary-foreground: #F4EEE1;
+  --muted: #191E27;
+  --muted-foreground: #9AA0AC;
+  --accent: #D4B26A;
+  --accent-foreground: #08090C;
+  --destructive: #9B3B2C;
   --destructive-foreground: #F4EEE1;
-  --border: rgba(26, 22, 17, 0.14);
-  --input: rgba(26, 22, 17, 0.18);
-  --ring: rgba(139, 111, 62, 0.55);
+  --border: rgba(244, 238, 225, 0.08);
+  --input: rgba(244, 238, 225, 0.12);
+  --ring: rgba(212, 178, 106, 0.55);
 }
 
 @layer base {
   * { border-color: var(--color-border); }
-  html, body {
-    background-color: #F4EEE1;
-    color: #1A1611;
+  html {
+    background-color: #08090C;
+    color-scheme: dark;
+  }
+  body {
+    background-color: #0C0E13;
+    color: #F4EEE1;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "ss01", "cv11";
   }
+  ::selection { background: rgba(212, 178, 106, 0.35); color: #F4EEE1; }
   h1, h2, h3, h4, .font-serif {
     font-family: "Cormorant Garamond", Georgia, serif;
     font-weight: 500;
@@ -86,24 +120,44 @@
   .font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 }
 
-@utility bg-parchment { background-color: #F4EEE1; }
-@utility bg-parchment-2 { background-color: #EDE4D0; }
-@utility bg-parchment-3 { background-color: #E4D9C0; }
-@utility bg-ink { background-color: #1A1611; }
-@utility bg-ink-2 { background-color: #3D2817; }
-@utility text-ink { color: #1A1611; }
-@utility text-ink-soft { color: #4A3D2B; }
-@utility text-ink-muted { color: #6B5F4A; }
-@utility text-bronze { color: #8B6F3E; }
-@utility text-bronze-deep { color: #6B5325; }
-@utility text-parchment { color: #F4EEE1; }
-@utility border-ink\/10 { border-color: rgba(26, 22, 17, 0.10); }
-@utility border-ink\/20 { border-color: rgba(26, 22, 17, 0.20); }
-@utility border-bronze { border-color: #8B6F3E; }
+/* ─── Legacy token aliases — every existing route uses these ─── */
+@utility bg-parchment    { background-color: #0C0E13; }
+@utility bg-parchment-2  { background-color: #10131A; }
+@utility bg-parchment-3  { background-color: #14181F; }
+@utility bg-ink          { background-color: #D4B26A; color: #08090C; }
+@utility bg-ink-2        { background-color: #B8934A; color: #08090C; }
 
+@utility text-ink        { color: #F4EEE1; }
+@utility text-ink-soft   { color: #C9BFA6; }
+@utility text-ink-muted  { color: #9AA0AC; }
+@utility text-parchment  { color: #F4EEE1; }
+
+@utility text-bronze     { color: #D4B26A; }
+@utility text-bronze-deep{ color: #B8934A; }
+
+@utility bg-obsidian     { background-color: #08090C; }
+@utility bg-obsidian-2   { background-color: #0C0E13; }
+@utility bg-obsidian-3   { background-color: #10131A; }
+@utility bg-charcoal     { background-color: #14181F; }
+@utility bg-graphite     { background-color: #191E27; }
+@utility bg-slate-panel  { background-color: #22283A; }
+
+@utility text-ivory      { color: #F4EEE1; }
+@utility text-ivory-soft { color: #C9BFA6; }
+@utility text-gold       { color: #D4B26A; }
+@utility text-gold-deep  { color: #B8934A; }
+@utility text-azure      { color: #7CA7D9; }
+@utility text-verdigris  { color: #6B9E9A; }
+@utility text-crimson    { color: #9B3B2C; }
+
+@utility border-gold     { border-color: #D4B26A; }
+@utility border-bronze   { border-color: #D4B26A; }
+@utility border-slate-panel { border-color: rgba(244, 238, 225, 0.10); }
+
+/* ─── Paper / grain textures (now dark) ─── */
 @utility paper-grain {
   background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.25 0 0 0 0 0.20 0 0 0 0 0.12 0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 0.92 0 0 0 0 0.78 0 0 0 0.04 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 @utility rule-ornament {
@@ -115,9 +169,9 @@
   font-family: "Inter", sans-serif;
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #6B5325;
+  color: #D4B26A;
 }
 
 @utility serif-display {
@@ -127,38 +181,83 @@
   line-height: 1.02;
 }
 
-.markdown-body { color: #1A1611; font-size: 15px; line-height: 1.75; }
-.markdown-body h1, .markdown-body h2, .markdown-body h3 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; margin-top: 1.5em; margin-bottom: 0.5em; letter-spacing: -0.01em; }
+/* Card treatments */
+@utility museum-card {
+  background: linear-gradient(180deg, #191E27 0%, #14181F 100%);
+  border: 1px solid rgba(244, 238, 225, 0.06);
+  box-shadow:
+    0 1px 0 rgba(244, 238, 225, 0.04) inset,
+    0 20px 40px -20px rgba(0, 0, 0, 0.5);
+}
+
+@utility museum-card-elevated {
+  background: linear-gradient(180deg, #1D2330 0%, #171B23 100%);
+  border: 1px solid rgba(212, 178, 106, 0.14);
+  box-shadow:
+    0 1px 0 rgba(244, 238, 225, 0.06) inset,
+    0 30px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+@utility gold-underline {
+  background-image: linear-gradient(90deg, transparent, #D4B26A 20%, #D4B26A 80%, transparent);
+  height: 1px;
+}
+
+@utility hairline {
+  border-color: rgba(244, 238, 225, 0.08);
+}
+
+@utility hairline-strong {
+  border-color: rgba(244, 238, 225, 0.16);
+}
+
+@utility letterpress {
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.03),
+    0 -1px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Markdown body — now on dark */
+.markdown-body { color: #E8DFC9; font-size: 15px; line-height: 1.75; }
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500; margin-top: 1.5em; margin-bottom: 0.5em;
+  letter-spacing: -0.01em; color: #F4EEE1;
+}
 .markdown-body h1 { font-size: 1.75rem; }
-.markdown-body h2 { font-size: 1.4rem; color: #3D2817; }
-.markdown-body h3 { font-size: 1.15rem; color: #3D2817; }
+.markdown-body h2 { font-size: 1.4rem; color: #D4B26A; }
+.markdown-body h3 { font-size: 1.15rem; color: #C9BFA6; }
 .markdown-body p { margin: 0.7em 0; }
 .markdown-body > p:first-of-type::first-letter {
   font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 3.4em;
-  line-height: 0.9;
-  float: left;
-  padding: 6px 10px 0 0;
-  color: #6B5325;
-  font-weight: 500;
+  font-size: 3.4em; line-height: 0.9; float: left;
+  padding: 6px 10px 0 0; color: #D4B26A; font-weight: 500;
 }
 .markdown-body ul, .markdown-body ol { margin: 0.6em 0; padding-left: 1.25em; }
 .markdown-body li { margin: 0.25em 0; }
-.markdown-body strong { color: #1A1611; font-weight: 600; }
-.markdown-body em { color: #6B5325; }
-.markdown-body a { color: #6B5325; text-decoration: underline; text-underline-offset: 2px; }
-.markdown-body blockquote { border-left: 2px solid #8B6F3E; padding-left: 1em; margin: 1em 0; color: #4A3D2B; font-style: italic; }
-.markdown-body code { background: #EDE4D0; padding: 1px 5px; border-radius: 3px; font-size: 0.9em; font-family: "JetBrains Mono", monospace; }
+.markdown-body strong { color: #F4EEE1; font-weight: 600; }
+.markdown-body em { color: #D4B26A; font-style: italic; }
+.markdown-body a { color: #7CA7D9; text-decoration: underline; text-underline-offset: 2px; }
+.markdown-body blockquote {
+  border-left: 2px solid #D4B26A; padding-left: 1em; margin: 1em 0;
+  color: #C9BFA6; font-style: italic;
+}
+.markdown-body code {
+  background: #14181F; padding: 1px 5px; border-radius: 3px;
+  font-size: 0.9em; font-family: "JetBrains Mono", monospace; color: #D4B26A;
+}
 .markdown-body table { border-collapse: collapse; margin: 1em 0; }
-.markdown-body th, .markdown-body td { border: 1px solid rgba(26,22,17,0.15); padding: 6px 10px; }
-.markdown-body th { background: #EDE4D0; text-align: left; font-weight: 600; }
+.markdown-body th, .markdown-body td {
+  border: 1px solid rgba(244, 238, 225, 0.10); padding: 6px 10px;
+}
+.markdown-body th { background: #14181F; text-align: left; font-weight: 600; color: #D4B26A; }
 
-/* ─── Editorial primitives ─────────────────────────────────────────── */
+/* ─── Cinematic primitives ─── */
 
 @keyframes motefloat {
-  0%   { transform: translate3d(0, 0, 0);        opacity: 0.35; }
-  50%  { transform: translate3d(14px, -22px, 0); opacity: 0.85; }
-  100% { transform: translate3d(-8px, -44px, 0); opacity: 0.15; }
+  0%   { transform: translate3d(0, 0, 0);        opacity: 0.20; }
+  50%  { transform: translate3d(14px, -22px, 0); opacity: 0.60; }
+  100% { transform: translate3d(-8px, -44px, 0); opacity: 0.05; }
 }
 @keyframes compassrotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes inkbleed {
@@ -166,34 +265,55 @@
   100% { filter: blur(0);     opacity: 1; transform: translateY(0); }
 }
 @keyframes penstroke { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+@keyframes globespin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes pulse-slow {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50%      { opacity: 0.85; transform: scale(1.04); }
+}
+@keyframes drift-in {
+  from { opacity: 0; transform: translateY(24px); filter: blur(6px); }
+  to   { opacity: 1; transform: translateY(0);    filter: blur(0);   }
+}
+@keyframes shimmer {
+  0%   { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+@keyframes orbit {
+  from { transform: rotate(0deg) translateX(var(--r, 120px)) rotate(0deg); }
+  to   { transform: rotate(360deg) translateX(var(--r, 120px)) rotate(-360deg); }
+}
 
 .compass-rotate { animation: compassrotate 240s linear infinite; }
 .ink-bleed-in   { animation: inkbleed 900ms ease-out both; }
+.drift-in       { animation: drift-in 1200ms cubic-bezier(0.19, 1, 0.22, 1) both; }
+.globe-spin     { animation: globespin 120s linear infinite; }
+.pulse-slow     { animation: pulse-slow 4s ease-in-out infinite; }
+
+.shimmer-gold {
+  background: linear-gradient(90deg,
+    #B8934A 0%, #D4B26A 40%, #F4E3B2 50%, #D4B26A 60%, #B8934A 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 8s linear infinite;
+}
 
 @utility drop-cap {
   &::first-letter {
     font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: 4.2em;
-    line-height: 0.9;
-    float: left;
-    padding: 8px 12px 0 0;
-    color: #6B5325;
-    font-weight: 500;
+    font-size: 4.2em; line-height: 0.9; float: left;
+    padding: 8px 12px 0 0; color: #D4B26A; font-weight: 500;
   }
-}
-
-@utility letterpress {
-  text-shadow: 0 1px 0 rgba(255, 245, 220, 0.6), 0 -0.5px 0 rgba(26, 22, 17, 0.15);
 }
 
 @utility folio-corner {
   position: relative;
   &::after {
     content: "";
-    position: absolute;
-    top: 0; right: 0;
+    position: absolute; top: 0; right: 0;
     width: 22px; height: 22px;
-    background: linear-gradient(225deg, rgba(139,111,62,0.35) 0%, rgba(139,111,62,0.35) 48%, transparent 50%);
+    background: linear-gradient(225deg, rgba(212, 178, 106, 0.55) 0%, rgba(212, 178, 106, 0.55) 48%, transparent 50%);
   }
 }
 
@@ -203,3 +323,56 @@
   mask-composite: intersect;
 }
 
+/* Cinematic radial spotlight */
+@utility spotlight {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 20%, rgba(212, 178, 106, 0.15) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 60% at 50% 100%, rgba(124, 167, 217, 0.06) 0%, transparent 60%);
+}
+
+/* Subtle grid backdrop for data screens */
+@utility data-grid {
+  background-image:
+    linear-gradient(rgba(244, 238, 225, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 238, 225, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Star field for hero */
+@utility star-field {
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(244, 238, 225, 0.45), transparent 50%),
+    radial-gradient(1px 1px at 27% 68%, rgba(212, 178, 106, 0.4), transparent 50%),
+    radial-gradient(1px 1px at 44% 12%, rgba(244, 238, 225, 0.35), transparent 50%),
+    radial-gradient(1.5px 1.5px at 61% 78%, rgba(244, 238, 225, 0.5), transparent 50%),
+    radial-gradient(1px 1px at 73% 34%, rgba(124, 167, 217, 0.4), transparent 50%),
+    radial-gradient(1px 1px at 84% 60%, rgba(244, 238, 225, 0.3), transparent 50%),
+    radial-gradient(1px 1px at 92% 18%, rgba(212, 178, 106, 0.35), transparent 50%),
+    radial-gradient(1px 1px at 8% 88%, rgba(244, 238, 225, 0.35), transparent 50%);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .compass-rotate, .globe-spin, .pulse-slow { animation: none !important; }
+}
+
+/* Focus ring — museum brass */
+:focus-visible {
+  outline: 2px solid rgba(212, 178, 106, 0.7);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0C0E13; }
+::-webkit-scrollbar-thumb {
+  background: #22283A; border-radius: 5px;
+  border: 2px solid #0C0E13;
+}
+::-webkit-scrollbar-thumb:hover { background: #3A4356; }
