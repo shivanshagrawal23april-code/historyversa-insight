@@ -14,16 +14,18 @@ export const Route = createFileRoute("/_authenticated/explore")({
 });
 
 export function ChatInterface({
-  mode, title, eyebrow, subtitlePlaceholder, subjectField,
+  mode, title, eyebrow, subtitlePlaceholder, subjectField, initialSubject = "",
 }: {
   mode: "explorer" | "figure" | "debate";
   title: string;
   eyebrow: string;
   subtitlePlaceholder: string;
   subjectField?: { label: string; placeholder: string };
+  initialSubject?: string;
 }) {
   const [threadId, setThreadId] = useState<string | null>(null);
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState(initialSubject);
+
   const [input, setInput] = useState("");
   const qc = useQueryClient();
   const scrollRef = useRef<HTMLDivElement>(null);
