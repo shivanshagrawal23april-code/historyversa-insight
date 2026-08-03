@@ -87,12 +87,14 @@ export function CompassRose({ size = 220, className = "" }: { size?: number; cla
       <circle cx="100" cy="100" r="60" stroke="currentColor" strokeWidth="0.4" fill="none" opacity="0.2" />
       {Array.from({ length: 32 }).map((_, i) => {
         const a = (i / 32) * Math.PI * 2;
-        const x1 = 100 + Math.cos(a) * 82;
-        const y1 = 100 + Math.sin(a) * 82;
-        const x2 = 100 + Math.cos(a) * (i % 4 === 0 ? 96 : 88);
-        const y2 = 100 + Math.sin(a) * (i % 4 === 0 ? 96 : 88);
+        const r = (v: number) => Number(v.toFixed(3));
+        const x1 = r(100 + Math.cos(a) * 82);
+        const y1 = r(100 + Math.sin(a) * 82);
+        const x2 = r(100 + Math.cos(a) * (i % 4 === 0 ? 96 : 88));
+        const y2 = r(100 + Math.sin(a) * (i % 4 === 0 ? 96 : 88));
         return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeWidth={i % 4 === 0 ? 0.6 : 0.3} opacity="0.5" />;
       })}
+
       {/* Cardinals */}
       <g fill="currentColor" opacity="0.7">
         <path d="M100 12 L104 100 L100 96 L96 100 Z" />
