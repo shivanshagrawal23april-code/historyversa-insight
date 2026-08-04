@@ -259,6 +259,306 @@ export type Database = {
           },
         ]
       }
+      hv_citations: {
+        Row: {
+          author: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          kind: string
+          subject_kind: string
+          subject_slug: string
+          title: string
+          url: string | null
+          year_label: string | null
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind?: string
+          subject_kind: string
+          subject_slug: string
+          title: string
+          url?: string | null
+          year_label?: string | null
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          kind?: string
+          subject_kind?: string
+          subject_slug?: string
+          title?: string
+          url?: string | null
+          year_label?: string | null
+        }
+        Relationships: []
+      }
+      hv_civilizations: {
+        Row: {
+          certainty: string
+          counterfactual: string | null
+          created_at: string
+          end_year: number | null
+          era: string
+          id: string
+          image_key: string | null
+          importance: number
+          name: string
+          pillars: Json
+          region: string
+          slug: string
+          span_label: string
+          start_year: number | null
+          stats: Json
+          thesis: string
+          updated_at: string
+        }
+        Insert: {
+          certainty?: string
+          counterfactual?: string | null
+          created_at?: string
+          end_year?: number | null
+          era: string
+          id?: string
+          image_key?: string | null
+          importance?: number
+          name: string
+          pillars?: Json
+          region: string
+          slug: string
+          span_label: string
+          start_year?: number | null
+          stats?: Json
+          thesis: string
+          updated_at?: string
+        }
+        Update: {
+          certainty?: string
+          counterfactual?: string | null
+          created_at?: string
+          end_year?: number | null
+          era?: string
+          id?: string
+          image_key?: string | null
+          importance?: number
+          name?: string
+          pillars?: Json
+          region?: string
+          slug?: string
+          span_label?: string
+          start_year?: number | null
+          stats?: Json
+          thesis?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      hv_events: {
+        Row: {
+          category: string
+          certainty: string
+          civilization_slug: string | null
+          created_at: string
+          era: string
+          id: string
+          importance: number
+          lat: number | null
+          lng: number | null
+          region: string
+          slug: string
+          summary: string
+          title: string
+          year: number
+          year_end: number | null
+          year_label: string
+        }
+        Insert: {
+          category: string
+          certainty?: string
+          civilization_slug?: string | null
+          created_at?: string
+          era: string
+          id?: string
+          importance?: number
+          lat?: number | null
+          lng?: number | null
+          region: string
+          slug: string
+          summary: string
+          title: string
+          year: number
+          year_end?: number | null
+          year_label: string
+        }
+        Update: {
+          category?: string
+          certainty?: string
+          civilization_slug?: string | null
+          created_at?: string
+          era?: string
+          id?: string
+          importance?: number
+          lat?: number | null
+          lng?: number | null
+          region?: string
+          slug?: string
+          summary?: string
+          title?: string
+          year?: number
+          year_end?: number | null
+          year_label?: string
+        }
+        Relationships: []
+      }
+      hv_figures: {
+        Row: {
+          aura: string
+          birth_year: number | null
+          certainty: string
+          created_at: string
+          death_year: number | null
+          epigraph: string | null
+          era: string
+          id: string
+          importance: number
+          name: string
+          openings: Json
+          portrait_key: string | null
+          quotes: Json
+          region: string
+          role: string
+          sections: Json
+          significance: string
+          slug: string
+          updated_at: string
+          years_label: string
+        }
+        Insert: {
+          aura: string
+          birth_year?: number | null
+          certainty?: string
+          created_at?: string
+          death_year?: number | null
+          epigraph?: string | null
+          era: string
+          id?: string
+          importance?: number
+          name: string
+          openings?: Json
+          portrait_key?: string | null
+          quotes?: Json
+          region: string
+          role: string
+          sections?: Json
+          significance: string
+          slug: string
+          updated_at?: string
+          years_label: string
+        }
+        Update: {
+          aura?: string
+          birth_year?: number | null
+          certainty?: string
+          created_at?: string
+          death_year?: number | null
+          epigraph?: string | null
+          era?: string
+          id?: string
+          importance?: number
+          name?: string
+          openings?: Json
+          portrait_key?: string | null
+          quotes?: Json
+          region?: string
+          role?: string
+          sections?: Json
+          significance?: string
+          slug?: string
+          updated_at?: string
+          years_label?: string
+        }
+        Relationships: []
+      }
+      hv_places: {
+        Row: {
+          blurb: string
+          created_at: string
+          end_year: number | null
+          id: string
+          kind: string
+          lat: number
+          lng: number
+          name: string
+          region: string
+          slug: string
+          start_year: number | null
+        }
+        Insert: {
+          blurb: string
+          created_at?: string
+          end_year?: number | null
+          id?: string
+          kind?: string
+          lat: number
+          lng: number
+          name: string
+          region: string
+          slug: string
+          start_year?: number | null
+        }
+        Update: {
+          blurb?: string
+          created_at?: string
+          end_year?: number | null
+          id?: string
+          kind?: string
+          lat?: number
+          lng?: number
+          name?: string
+          region?: string
+          slug?: string
+          start_year?: number | null
+        }
+        Relationships: []
+      }
+      hv_relations: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          relation: string
+          source_kind: string
+          source_slug: string
+          target_kind: string
+          target_slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          relation: string
+          source_kind: string
+          source_slug: string
+          target_kind: string
+          target_slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          relation?: string
+          source_kind?: string
+          source_slug?: string
+          target_kind?: string
+          target_slug?: string
+        }
+        Relationships: []
+      }
       note_citations: {
         Row: {
           anchor: string | null
