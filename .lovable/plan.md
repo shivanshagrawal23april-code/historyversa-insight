@@ -1,77 +1,68 @@
-## Goal
+# Pass 1 — The Canonical Corpus and the Core Destinations
 
-Turn HistoryVerse from a set of chat surfaces into an interconnected research platform. This pass ships two deeply-integrated modules on the current stack (TanStack Start + Lovable Cloud + Lovable AI), matching the editorial visual identity already established.
+## What the audit found
 
-## What ships
+Working today: authentication, the AI historian gateway (Explorer, Debate, Figure interviews, Simulator), research projects, notes with version history, sources, bookmarks, the command palette, and the shared report pages. All of it persists and all of it is real — none of it gets touched destructively.
 
-### 1. Research Workspace (`/workspace/$projectId`)
+The real gaps:
 
-An enterprise-grade workspace where a Project ties together notes, sources, entities, scenarios, and citations.
+- The museum's content is 6 figures, 3 civilizations and 5 eras hardcoded in `src/data/museum.ts`. Nothing is queryable, filterable or linkable.
+- There are no figure detail pages. `/figures` opens a chat, never a dossier.
+- Atlas and Knowledge Graph render correctly but start empty — they only ever show entities the user typed in by hand.
+- The Timeline is a 5-button static wall. No zoom, no pan, no filters, no sense of what was happening elsewhere at the same moment.
+- `/nations` and `/future` are prompt-suggestion screens whose buttons send you to `/simulate`. They are the two thinnest surfaces in the product.
+- Everything sits behind sign-in, so there is no shareable page and no way to look before joining.
 
-- **Three-pane editorial layout**: resizable left rail (project index), center canvas (notes/report), right dossier (citations + entities). Uses `react-resizable-panels` (already viable) with persisted widths per user.
-- **Rich note editor**: TipTap with a restrained editorial toolbar (H2/H3, quote, callout, footnote, citation chip). Auto-save via debounced `createServerFn` mutation with optimistic Query cache.
-- **Citations as first-class objects**: each `[n]` chip in a note links to a `sources` row (URL, title, author, year, excerpt). Inline hover reveals excerpt + confidence badge.
-- **Evidence tree per claim**: right-panel view shows parent claim → supporting sources → contradicting sources, folded from AI extraction.
-- **Version history**: append-only `note_versions` table; timeline scrubber restores any snapshot.
-- **Report export**: server function composes notes → markdown → printable "monograph" view at `/workspace/$id/report` (already-styled `.markdown-body`, drop cap, folio corners).
-- **Cross-linking**: `@` mentions an entity, `#` mentions a scenario; both resolve to internal routes and pull into the dossier.
+## What this pass builds
 
-### 2. Knowledge Graph & Historical Atlas (`/atlas`)
+### 1. A seeded canonical corpus
 
-One canvas, two lenses on the same entities table, so nothing is siloed.
+New public, read-only tables holding authored history, kept separate from the existing user-owned `entities` table so no user data is affected:
 
-- **Graph lens**: `react-force-graph-2d` rendering `entities` + `entity_edges` (both tables already exist). Node color by kind (person/place/event/idea), edge weight by relationship strength. Editorial styling — parchment background, bronze edges, hand-drawn feel via SVG filter.
-- **Atlas lens**: MapLibre GL with a muted historical basemap. Places from `entities` (lat/lng) render as engraved markers; a time-slider filters by `date_start`/`date_end`.
-- **Shared selection state** in URL search params (`?entity=…&t=1450`) so graph ↔ map ↔ workspace all sync.
-- **Detail drawer**: any entity opens a dossier with description, related entities, scenarios that reference it, and a "Cite in current project" action.
-- **Seeded content**: migration seeds ~120 canonical entities and ~250 edges so the graph is meaningful on first load; users add more via a "+ Entity" form or by extracting from an Explorer response.
+- **figures** — around 60 people across all regions and eras: identity, dates, region, one-line significance, an aura descriptor, and long-form sections (origin, rise, ideology, achievements, failures, controversies, legacy, modern interpretation).
+- **civilizations** — around 20, with span, region, thesis, the four system pillars, and statistics for comparison.
+- **events** — around 250 dated events, each tagged by category (war, invention, idea, treaty, disaster, religion, science) and region, with coordinates where a place is meaningful.
+- **places** — coordinates, era range, and what the location was.
+- **relations** — typed links between any two corpus rows: ally, enemy, family, rival, mentor, caused, influenced, opposed, ruled, located in, preceded.
+- **sources** already exists for user citations; canonical rows get their own citation records so figure pages cite real works with author, date and type.
 
-### 3. Connective tissue (small but essential)
+Everything is readable by guests, writable by nobody through the app. Each row carries a certainty marker so pages can say plainly when scholarship is contested.
 
-- **Global command palette** (already scaffolded) gains: jump to any project, entity, scenario, note; run "Ask across my library" (RAG-lite over notes + sources using pgvector — schema only in this pass, retrieval stubbed to keyword search until embeddings land).
-- **Explorer → Workspace bridge**: "Save to project" on any assistant response creates a note + citations; "Add to graph" extracts entities.
-- **Simulator → Workspace bridge**: scenario reports get a "Open as project" that seeds notes + evidence tree.
-- **Fix hydration mismatch** on `/auth` surfaced in runtime errors (Suspense/div mismatch inside AuthPage).
+### 2. Figure pages that feel like a person, not a profile
 
-## Data model (migration)
+`/figures/$slug` — full-bleed portrait, name and dates in the display serif over the image, then a scroll-driven narrative through the dossier sections. A margin rail carries the figure's own timeline; a map strip carries their geographical movement; quotes are set as pulled epigraphs; a relationship strip links to allies, opponents and mentors as real navigable pages. Achievements and failures sit adjacent, never resolved into a verdict. An "interrogate this figure" action drops into the existing interview chat with the dossier as context.
 
-New tables, all RLS-scoped to `auth.uid()` via existing `projects.user_id`:
+### 3. Atlas with a time control
 
-- `sources` — id, project_id, title, author, year, url, excerpt, kind, confidence
-- `note_versions` — id, note_id, body, created_at
-- `note_citations` — id, note_id, source_id, anchor
-- `entity_places` — entity_id, lat, lng, date_start, date_end (extends existing `entities` without changing it)
-- `project_entities` — project_id, entity_id (many-to-many pins)
-- `note_embeddings` — id, note_id, embedding vector(1536) *(schema only; enable pgvector)*
+The map keeps MapLibre and gains a era scrubber (500 BCE → 2000). Moving it changes what the Earth shows: places, events and figures alive in that window fade in and out, empire and civilization context updates, and clicking any marker opens the corpus entity. The existing user-entity layer stays as a personal overlay on top.
 
-Existing tables reused as-is: `projects`, `notes`, `entities`, `entity_edges`, `scenarios`, `chat_threads`, `chat_messages`.
+### 4. Timeline that shows simultaneity
 
-Every new public table gets `GRANT` + RLS + owner policies in the same migration.
+A zoomable, pannable horizontal timeline over the event corpus. Region bands stack vertically so a single vertical slice answers "what else was happening in 1206?". Filters by era, region, category, civilization and figure. Hovering an event reveals its detail; clicking opens the entity.
 
-## Architecture notes (technical)
+### 5. Global search that queries the corpus
 
-- All data access via `createServerFn` + `requireSupabaseAuth`; loaders use `ensureQueryData` + `useSuspenseQuery` (Query default read shape).
-- Autosave = `useMutation` with optimistic update on the note query key; invalidate versions on success.
-- Graph/atlas load through one `getAtlas` server fn returning `{entities, edges, places}` — single round-trip, cached with `staleTime: 5min`.
-- URL is the source of truth for atlas state (`validateSearch` + `loaderDeps`).
-- Panel widths persisted in `profiles.ui_prefs` jsonb (added in migration).
-- Bundle: dynamically import MapLibre and force-graph so the atlas route stays code-split.
-- Keep the parchment/bronze design tokens; no new colors, no glassmorphism.
+The command palette and Explorer both search real rows across figures, civilizations, events, places and sources, with era, region, category and importance filters. Results render editorially — a portrait and a line of significance, not a table. Natural-language queries ("people alive in 1450") route to the AI historian, which answers over the corpus and cites it.
 
-## Explicitly out of scope this pass
+### 6. Knowledge graph on real relations
 
-Real-time multi-cursor collaboration, MFA, billing/admin, WebSocket presence, full RAG (embeddings generation + retrieval), PDF/OCR ingestion, Prisma/Redis/tRPC swap. Schema hooks are laid for RAG so it can land next pass without rework.
+The force graph reads the `relations` table instead of only user edges. Node types are colour-coded by kind, edges labelled by relation, and clicking any node navigates to that entity's page.
 
-## Deliverables
+### 7. Public museum, private laboratory
 
-```text
-src/routes/_authenticated.workspace.$projectId.tsx   (three-pane workspace)
-src/routes/_authenticated.workspace.$projectId.report.tsx
-src/routes/_authenticated.atlas.tsx                  (graph + map lenses)
-src/components/workspace/{ProjectRail,NoteEditor,Dossier,CitationChip,VersionScrubber,EvidenceTree}.tsx
-src/components/atlas/{GraphCanvas,MapCanvas,EntityDrawer,LensToggle,TimeSlider}.tsx
-src/lib/workspace.functions.ts    (extend: notes CRUD, versions, citations, sources)
-src/lib/atlas.functions.ts        (new: getAtlas, upsertEntity, upsertEdge, upsertPlace)
-supabase migration                (tables above, RLS, GRANTs, pgvector extension, seed data)
-src/routes/auth.tsx               (hydration fix)
-```
+Home, Explore, Atlas, Timeline, Figures, Civilizations and the Knowledge Graph become server-rendered public routes with their own metadata, so each is shareable. AI chat, the Simulator, notes, bookmarks and projects stay behind sign-in, and every gated action shows an inline "sign in to continue" rather than bouncing the visitor to a login screen. The sidebar shell becomes a public-aware navigation with a dedicated mobile architecture rather than a shrunk desktop menu.
+
+Each destination gets deliberate loading, empty and error states, keyboard navigation, visible focus, and reduced-motion support.
+
+## Deliberately not in this pass
+
+`/nations` and `/future` stay as they are for now — they are the correct candidates for pass 2 along with History Laboratory depth, Simulator decision modelling, and the Civilization Builder. The art-direction sweep is pass 3. Naming them here so they are not mistaken for finished.
+
+## Technical notes
+
+- New corpus tables are created by migration with GRANT plus RLS: `SELECT` to `anon` and `authenticated`, no client write path. Existing tables and rows are untouched.
+- Corpus reads go through public `createServerFn` handlers using a server publishable client, so public route loaders work during SSR and prerender. User-scoped reads keep using `requireSupabaseAuth`.
+- Public routes move out of the `_authenticated` layout into top-level files; the protected subtree keeps its managed gate. Old paths keep working.
+- Timeline and graph rendering are virtualized and the event query is server-side paged by window, so no large dataset is shipped to the browser.
+- Seed data is written as literal `INSERT` statements inside the migration, not generated at page load.
+- The corpus is large enough that I will build it in sequenced steps within this pass: schema and seed first, then figure pages, then Atlas, Timeline, search and graph.
