@@ -6,7 +6,7 @@ import { CompassRose } from "@/components/Ornaments";
 import { FIGURES, CIVILIZATIONS, ERAS } from "@/data/museum";
 import { EXHIBITS } from "@/data/exhibits";
 import { HeroRotator } from "@/components/HeroRotator";
-import heroHall from "@/assets/hero-hall.jpg";
+
 import atlasPreview from "@/assets/atlas-preview.jpg";
 import laboratory from "@/assets/laboratory.jpg";
 
