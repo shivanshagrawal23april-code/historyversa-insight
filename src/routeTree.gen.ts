@@ -13,6 +13,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
+import { Route as CivilizationsSlugRouteImport } from './routes/civilizations.$slug'
 import { Route as AuthenticatedTimelineRouteImport } from './routes/_authenticated.timeline'
 import { Route as AuthenticatedSimulateRouteImport } from './routes/_authenticated.simulate'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated.projects'
@@ -44,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const RSlugRoute = RSlugRouteImport.update({
   id: '/r/$slug',
   path: '/r/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CivilizationsSlugRoute = CivilizationsSlugRouteImport.update({
+  id: '/civilizations/$slug',
+  path: '/civilizations/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedTimelineRoute = AuthenticatedTimelineRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/projects': typeof AuthenticatedProjectsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
+  '/civilizations/$slug': typeof CivilizationsSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/projects': typeof AuthenticatedProjectsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
+  '/civilizations/$slug': typeof CivilizationsSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/simulate': typeof AuthenticatedSimulateRoute
   '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
+  '/civilizations/$slug': typeof CivilizationsSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/_authenticated/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/simulate'
     | '/timeline'
+    | '/civilizations/$slug'
     | '/r/$slug'
     | '/workspace/$projectId'
   fileRoutesByTo: FileRoutesByTo
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/simulate'
     | '/timeline'
+    | '/civilizations/$slug'
     | '/r/$slug'
     | '/workspace/$projectId'
   id:
@@ -224,6 +235,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects'
     | '/_authenticated/simulate'
     | '/_authenticated/timeline'
+    | '/civilizations/$slug'
     | '/r/$slug'
     | '/_authenticated/workspace/$projectId'
   fileRoutesById: FileRoutesById
@@ -232,6 +244,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CivilizationsSlugRoute: typeof CivilizationsSlugRoute
   RSlugRoute: typeof RSlugRoute
 }
 
@@ -263,6 +276,13 @@ declare module '@tanstack/react-router' {
       path: '/r/$slug'
       fullPath: '/r/$slug'
       preLoaderRoute: typeof RSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/civilizations/$slug': {
+      id: '/civilizations/$slug'
+      path: '/civilizations/$slug'
+      fullPath: '/civilizations/$slug'
+      preLoaderRoute: typeof CivilizationsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/timeline': {
@@ -399,18 +419,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  CivilizationsSlugRoute: CivilizationsSlugRoute,
   RSlugRoute: RSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

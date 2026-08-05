@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { EXHIBIT_BY_SLUG, EXHIBITS } from "@/data/exhibits";
+import { EXHIBIT_BY_SLUG, EXHIBITS, type Exhibit } from "@/data/exhibits";
 import { BrandMark } from "@/components/BrandMark";
 
 export const Route = createFileRoute("/civilizations/$slug")({
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/civilizations/$slug")({
 });
 
 function Exhibition() {
-  const { exhibit: e } = Route.useLoaderData();
+  const { exhibit: e } = Route.useLoaderData() as { exhibit: Exhibit };
   const related = e.related.map((s) => EXHIBIT_BY_SLUG[s]).filter(Boolean);
 
   return (
