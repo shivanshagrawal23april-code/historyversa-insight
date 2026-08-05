@@ -68,68 +68,47 @@ function Landing() {
         </div>
       </header>
 
-      {/* ══════════ HERO — the marble hall ══════════ */}
-      <section className="relative min-h-[100svh] flex items-end overflow-hidden vignette">
-        <img
-          src={heroHall}
-          alt="Sunlight falling through the colonnade of an ancient marble hall"
-          width={1920}
-          height={1088}
-          className="absolute inset-0 h-full w-full object-cover kenburns"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/55 to-obsidian/70" />
-        <div className="relative z-10 w-full max-w-[1400px] mx-auto px-6 md:px-10 pb-20 md:pb-28 pt-32">
-          <div className="grid lg:grid-cols-12 gap-10 items-end">
-            <div className="lg:col-span-8 rise-in">
-              <p className="museum-label">Gallery 01 · Permanent collection</p>
-              <h1 className="serif-display mt-6 text-[13vw] leading-[0.86] md:text-[104px] text-parchment gilt-press">
-                The past,
-                <br />
-                <em className="text-gold-soft">re-examined</em> — and
-                <br />
-                re-run.
-              </h1>
-              <div className="mt-9 h-px w-40 bg-gradient-to-r from-gold via-gold/40 to-transparent" />
-              <p className="mt-8 max-w-xl text-[17px] leading-relaxed text-stone">
-                HistoryVerse AI is a research instrument for historical intelligence. Interrogate the record with citations,
-                sit across from the people who made it, and simulate the histories that almost happened — reasoned across
-                a century of consequence.
-              </p>
-              <div className="mt-10 flex flex-wrap items-center gap-5">
-                <Link
-                  to={enter}
-                  className="group inline-flex items-center gap-3 bg-parchment text-obsidian px-8 py-4 text-[12px] uppercase tracking-[0.2em] hover:bg-gold transition"
-                >
-                  Enter the collection
-                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-                <Link to="/simulate" className="text-[13px] text-stone hover:text-parchment border-b border-stone pb-1 transition">
-                  Run an alternate history
-                </Link>
+      {/* ══════════ HERO — rotating civilization scene ══════════ */}
+      <HeroRotator />
+
+      {/* ══════════ EXPLORE CIVILIZATIONS ══════════ */}
+      <section id="civilizations" className="border-t border-stone">
+        <div className="max-w-[1400px] mx-auto px-6 md:px-10 pt-20 pb-8">
+          <p className="museum-label">Explore civilizations</p>
+          <h2 className="serif-display mt-5 text-4xl md:text-6xl text-parchment leading-[1.02] max-w-3xl">
+            Eleven worlds, each with its own logic.
+          </h2>
+        </div>
+        {EXHIBITS.map((e, i) => (
+          <Link
+            key={e.slug}
+            to="/civilizations/$slug"
+            params={{ slug: e.slug }}
+            className="group relative block border-t border-stone overflow-hidden"
+          >
+            <div className="relative h-[46vh] min-h-[320px]">
+              <img
+                src={e.image}
+                alt={`${e.name} — ${e.tagline}`}
+                width={1920}
+                height={1080}
+                loading="lazy"
+                className={`absolute inset-0 h-full w-full object-cover opacity-70 group-hover:opacity-95 group-hover:scale-[1.03] transition duration-[1200ms] ${i % 3 === 0 ? "object-center" : i % 3 === 1 ? "object-top" : "object-bottom"}`}
+              />
+              <div className={`absolute inset-0 ${i % 2 ? "bg-gradient-to-l" : "bg-gradient-to-r"} from-obsidian via-obsidian/50 to-obsidian/10`} />
+              <div className={`absolute inset-0 flex flex-col justify-end px-6 md:px-12 pb-10 ${i % 2 ? "items-end text-right" : "items-start"}`}>
+                <p className="font-mono text-[10px] tracking-[0.2em] text-gold">{e.span} · {e.region}</p>
+                <h3 className="serif-display text-5xl md:text-7xl text-parchment mt-3 gilt-press">{e.name}</h3>
+                <p className="mt-3 font-serif italic text-[19px] text-parchment/80 max-w-lg">{e.tagline}</p>
+                <span className="mt-6 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-gold-soft border-b border-gold pb-1">
+                  Explore civilization <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </div>
             </div>
-            <div className="lg:col-span-4 lg:border-l border-stone lg:pl-10">
-              <p className="museum-label">Accession note</p>
-              <p className="mt-5 font-serif italic text-[22px] leading-snug text-parchment/85">
-                “Where evidence exists we cite it. Where scholars disagree we say so. Where we project, we mark the
-                confidence and the assumptions.”
-              </p>
-              <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-stone pt-6">
-                {[
-                  ["8", "halls"],
-                  ["5", "horizons"],
-                  ["∞", "questions"],
-                ].map(([v, l]) => (
-                  <div key={l}>
-                    <dt className="font-serif text-3xl text-gold-soft">{v}</dt>
-                    <dd className="museum-label mt-1 text-stone">{l}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        </div>
+          </Link>
+        ))}
       </section>
+
 
       {/* ══════════ HALLS ══════════ */}
       <section id="halls" className="relative border-t border-stone">
