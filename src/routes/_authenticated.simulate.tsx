@@ -167,9 +167,12 @@ function Simulator() {
 
       {/* Right: report */}
       <div className="overflow-y-auto max-h-screen">
-        {!selectedId ? (
+        {runMut.isPending ? (
+          <div className="p-10"><ArchiveLoading note="Running the counterfactual" /></div>
+        ) : !selectedId ? (
           <EmptyState />
         ) : !selected ? (
+
           <div className="p-10"><ArchiveLoading note="Retrieving the scenario" /></div>
         ) : (
           <ScenarioReport scenarioId={selected.id} analysis={analysis} title={selected.title} premise={selected.premise} onBranch={branchFrom} />
