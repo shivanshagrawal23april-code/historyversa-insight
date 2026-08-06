@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BookMarked, StickyNote, Trash2, Plus, Loader2, FileText } from "lucide-react";
+import { BookMarked, StickyNote, Trash2, Plus, FileText } from "lucide-react";
 import { useState } from "react";
 import { listNotes, listBookmarks, upsertNote, deleteNote, removeBookmark } from "@/lib/workspace.functions";
 import { toast } from "sonner";
+import { ArchiveLoading } from "@/components/ArchiveLoading";
 
 export const Route = createFileRoute("/_authenticated/library")({
   head: () => ({ meta: [{ title: "Library — HistoryVerse AI" }] }),
@@ -60,7 +61,7 @@ function NotesPanel() {
     onSuccess: () => { toast.success("Deleted"); qc.invalidateQueries({ queryKey: ["notes"] }); },
   });
 
-  if (isLoading) return <Loader2 className="h-5 w-5 animate-spin text-bronze" />;
+  if (isLoading) return <ArchiveLoading note="Opening the library" compact />;
 
   return (
     <div>
@@ -149,7 +150,7 @@ function BookmarksPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["bookmarks"] }),
   });
 
-  if (isLoading) return <Loader2 className="h-5 w-5 animate-spin text-bronze" />;
+  if (isLoading) return <ArchiveLoading note="Opening the library" compact />;
 
   if (bms.length === 0) {
     return (

@@ -182,8 +182,16 @@ Structure: **Position A** → **Position B** → optional **Position C** → **W
   return `${SYSTEM_BASE}
 
 Mode: HISTORICAL EXPLORER${subject ? ` — current subject: ${subject}` : ""}.
-Prefer structured answers with sections: Context · Key figures/events · Timeline · Comparisons · Sources. End with 2-3 follow-up questions the user could ask next.`;
+Prefer structured answers with sections: Context · Key figures/events · Timeline · Comparisons · Sources. Name specific civilizations, rulers, battles, cities and dates explicitly — named entities are how the reader navigates deeper.`;
 }
+
+/** Every answer ends with clickable one-click follow-ups the reader can fire without typing. */
+const FOLLOWUP_RULE = `
+
+ALWAYS end every reply with a single final line in exactly this format, and nothing after it:
+[[FOLLOWUPS]] question one || question two || question three || question four
+Rules for that line: 3–4 short, specific, genuinely useful next questions that follow from what you just said (e.g. "What did Rome look like at its peak?", "How powerful was its army?", "What caused its fall?"). Each under 60 characters. Never repeat the user's question. Never add commentary around the line.`;
+
 
 export const sendChat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -215,7 +223,7 @@ export const sendChat = createServerFn({ method: "POST" })
     await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "user", content: data.message });
 
     const messages = [
-      { role: "system", content: chatSystem(data.mode, data.subject) },
+      { role: "system", content: chatSystem(data.mode, data.subject) + FOLLOWUP_RULE },
       ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
       { role: "user", content: data.message },
     ];

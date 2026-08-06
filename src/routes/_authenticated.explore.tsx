@@ -3,15 +3,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send, BookOpen, Plus } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 import { sendChat, listThreads, getThread } from "@/lib/ai.functions";
 import { toast } from "sonner";
 import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
+import { ArchiveLoading } from "@/components/ArchiveLoading";
+import { AskProvider, EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { splitFollowUps } from "@/lib/followups";
+
+const OPENING_INQUIRIES = [
+  "How did Rome become so powerful?",
+  "What caused the fall of the Roman Empire?",
+  "Why did the Maya cities collapse?",
+  "How did the Mongols conquer so fast?",
+];
 
 export const Route = createFileRoute("/_authenticated/explore")({
   head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse" }] }),
   component: () => <ChatInterface mode="explorer" title="Historical Explorer" eyebrow="Consult the archive" subtitlePlaceholder="Ask about any era, region, event, figure, or idea…" />,
 });
+
 
 export function ChatInterface({
   mode, title, eyebrow, subtitlePlaceholder, subjectField, initialSubject = "",
@@ -53,6 +63,12 @@ export function ChatInterface({
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [current?.messages, send.isPending]);
 
+  function ask(q: string) {
+    if (send.isPending) return;
+    setInput("");
+    send.mutate(q);
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const msg = input.trim();
@@ -60,6 +76,7 @@ export function ChatInterface({
     setInput("");
     send.mutate(msg);
   }
+
 
   return (
     <div className="grid lg:grid-cols-[300px_1fr] min-h-screen">
@@ -137,44 +154,66 @@ export function ChatInterface({
               <p className="mt-6 text-ink-muted max-w-lg font-serif italic">
                 Every response is grounded in evidence, distinguishes fact from interpretation, and cites its sources.
               </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <ArchivalStamp rotate={-3}>Evidence-graded</ArchivalStamp>
-                <ArchivalStamp rotate={2} tone="crimson">Dissent noted</ArchivalStamp>
-              </div>
+              {send.isPending ? (
+                <div className="mt-8 w-full max-w-xl text-left">
+                  <ArchiveLoading note="Opening the historical archive" />
+                </div>
+              ) : (
+                <>
+                  {mode === "explorer" && (
+                    <div className="mt-8 w-full max-w-xl">
+                      <FollowUps items={OPENING_INQUIRIES} onAsk={ask} />
+                    </div>
+                  )}
+                  <div className="mt-8 flex flex-wrap justify-center gap-3">
+                    <ArchivalStamp rotate={-3}>Evidence-graded</ArchivalStamp>
+                    <ArchivalStamp rotate={2} tone="crimson">Dissent noted</ArchivalStamp>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
-            <article className="max-w-3xl mx-auto px-6 md:px-10 py-12 space-y-10">
-              <header className="border-b border-ink/15 pb-6">
-                <Folio n="001" section={`Dispatch · ${title.toLowerCase()}`} />
-                <h2 className="serif-display text-4xl mt-3 leading-[1.05]">{current.messages[0]?.content ?? title}</h2>
-              </header>
-              {current.messages.map((m, i) => (
-                <div key={m.id} className="ink-bleed-in">
-                  {m.role === "user" ? (
-                    i === 0 ? null : (
-                      <div className="border-t border-ink/10 pt-6">
+            <AskProvider onAsk={ask}>
+              <article className="max-w-5xl mx-auto px-6 md:px-10 py-12 space-y-10">
+                <header className="border-b border-ink/15 pb-6">
+                  <Folio n="001" section={`Dispatch · ${title.toLowerCase()}`} />
+                  <h2 className="serif-display text-4xl mt-3 leading-[1.05]">{current.messages[0]?.content ?? title}</h2>
+                </header>
+                {current.messages.map((m, i) => {
+                  const isLast = i === current.messages.length - 1;
+                  if (m.role === "user") {
+                    return i === 0 ? null : (
+                      <div key={m.id} className="ink-bleed-in border-t border-ink/10 pt-6">
                         <p className="eyebrow mb-2">Follow-up · {String(i).padStart(2, "0")}</p>
                         <p className="font-serif italic text-2xl text-ink-2 leading-snug">"{m.content}"</p>
                       </div>
-                    )
-                  ) : (
-                    <div className="relative pl-6 border-l-2 border-bronze/60">
+                    );
+                  }
+                  const { body, followUps } = splitFollowUps(m.content);
+                  return (
+                    <div key={m.id} className="ink-bleed-in relative pl-6 border-l-2 border-bronze/60">
                       <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-bronze border-2 border-parchment" />
                       <p className="eyebrow mb-3">From the archivist</p>
-                      <div className="markdown-body">
-                        <ReactMarkdown>{m.content}</ReactMarkdown>
+                      <div className="grid lg:grid-cols-[minmax(0,1fr)_230px] gap-8 items-start">
+                        <div className="min-w-0">
+                          <HistoricalMarkdown>{body}</HistoricalMarkdown>
+                        </div>
+                        <EntityPlates text={body} />
                       </div>
+                      {isLast && <FollowUps items={followUps} onAsk={ask} disabled={send.isPending} />}
                     </div>
-                  )}
-                </div>
-              ))}
-              {send.isPending && (
-                <div className="relative pl-6 border-l-2 border-bronze/60 flex items-center gap-3 text-ink-muted text-sm font-serif italic">
-                  <Loader2 className="h-4 w-4 animate-spin text-bronze-deep" /> The archivist is consulting the stacks…
-                </div>
-              )}
-            </article>
+                  );
+                })}
+                {send.isPending && (
+                  <div className="relative pl-6 border-l-2 border-bronze/60">
+                    <p className="eyebrow mb-3">Enquiry in progress</p>
+                    <ArchiveLoading note="Consulting the archive" compact />
+                  </div>
+                )}
+              </article>
+            </AskProvider>
           )}
+
         </div>
 
         <form onSubmit={submit} className="border-t border-ink/15 bg-parchment/90 backdrop-blur p-5">

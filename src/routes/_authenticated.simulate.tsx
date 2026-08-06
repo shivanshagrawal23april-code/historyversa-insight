@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect } from "react";
 import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { ArchiveLoading } from "@/components/ArchiveLoading";
+
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
 import { shareScenario } from "@/lib/workspace.functions";
 import { toast } from "sonner";
@@ -165,10 +167,13 @@ function Simulator() {
 
       {/* Right: report */}
       <div className="overflow-y-auto max-h-screen">
-        {!selectedId ? (
+        {runMut.isPending ? (
+          <div className="p-10"><ArchiveLoading note="Running the counterfactual" /></div>
+        ) : !selectedId ? (
           <EmptyState />
         ) : !selected ? (
-          <div className="p-10"><Loader2 className="h-5 w-5 animate-spin text-bronze" /></div>
+
+          <div className="p-10"><ArchiveLoading note="Retrieving the scenario" /></div>
         ) : (
           <ScenarioReport scenarioId={selected.id} analysis={analysis} title={selected.title} premise={selected.premise} onBranch={branchFrom} />
         )}
@@ -214,7 +219,7 @@ function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { sc
       <div className="max-w-3xl mx-auto p-10 markdown-body">
         <p className="eyebrow">Raw response</p>
         <h1>{title}</h1>
-        <ReactMarkdown>{analysis.raw ?? ""}</ReactMarkdown>
+        <HistoricalMarkdown>{analysis.raw ?? ""}</HistoricalMarkdown>
       </div>
     );
   }
