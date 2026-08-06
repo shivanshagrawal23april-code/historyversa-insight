@@ -1,10 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import { ChatInterface } from "./_authenticated.explore";
 import { FIGURES, type Figure } from "@/data/museum";
 
 export const Route = createFileRoute("/_authenticated/figures")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    f: typeof search.f === "string" ? search.f : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Portrait Gallery — Interview Historical Figures | HistoryVerse AI" },
@@ -19,7 +22,15 @@ export const Route = createFileRoute("/_authenticated/figures")({
 });
 
 function Gallery() {
+  const { f } = Route.useSearch();
   const [active, setActive] = useState<Figure | null>(null);
+
+  useEffect(() => {
+    if (!f) return;
+    const match = FIGURES.find((x) => x.id === f);
+    if (match) setActive(match);
+  }, [f]);
+
 
   if (active) {
     return (
