@@ -5,6 +5,7 @@ import { FolderOpen, Plus, Loader2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { listProjects, createProject, deleteProject } from "@/lib/workspace.functions";
 import { toast } from "sonner";
+import { ArchiveLoading } from "@/components/ArchiveLoading";
 
 export const Route = createFileRoute("/_authenticated/projects")({
   head: () => ({ meta: [{ title: "Projects — HistoryVerse AI" }] }),
@@ -90,7 +91,7 @@ function ProjectsPage() {
 
         <div className="mt-10">
           {isLoading ? (
-            <Loader2 className="h-5 w-5 animate-spin text-bronze" />
+            <ArchiveLoading note="Loading your research" compact />
           ) : projects.length === 0 ? (
             <div className="border border-dashed border-ink/15 rounded-sm p-14 text-center">
               <FolderOpen className="h-8 w-8 text-bronze-deep mx-auto" />
