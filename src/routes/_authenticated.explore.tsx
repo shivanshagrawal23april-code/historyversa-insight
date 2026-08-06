@@ -3,15 +3,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send, BookOpen, Plus } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 import { sendChat, listThreads, getThread } from "@/lib/ai.functions";
 import { toast } from "sonner";
 import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
+import { ArchiveLoading } from "@/components/ArchiveLoading";
+import { AskProvider, EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { splitFollowUps } from "@/lib/followups";
+
+const OPENING_INQUIRIES = [
+  "How did Rome become so powerful?",
+  "What caused the fall of the Roman Empire?",
+  "Why did the Maya cities collapse?",
+  "How did the Mongols conquer so fast?",
+];
 
 export const Route = createFileRoute("/_authenticated/explore")({
   head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse" }] }),
   component: () => <ChatInterface mode="explorer" title="Historical Explorer" eyebrow="Consult the archive" subtitlePlaceholder="Ask about any era, region, event, figure, or idea…" />,
 });
+
 
 export function ChatInterface({
   mode, title, eyebrow, subtitlePlaceholder, subjectField, initialSubject = "",
