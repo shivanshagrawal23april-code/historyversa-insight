@@ -63,6 +63,12 @@ export function ChatInterface({
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [current?.messages, send.isPending]);
 
+  function ask(q: string) {
+    if (send.isPending) return;
+    setInput("");
+    send.mutate(q);
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const msg = input.trim();
@@ -70,6 +76,7 @@ export function ChatInterface({
     setInput("");
     send.mutate(msg);
   }
+
 
   return (
     <div className="grid lg:grid-cols-[300px_1fr] min-h-screen">
