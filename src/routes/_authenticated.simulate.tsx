@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect } from "react";
 import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { ArchiveLoading } from "@/components/ArchiveLoading";
+
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
 import { shareScenario } from "@/lib/workspace.functions";
 import { toast } from "sonner";
