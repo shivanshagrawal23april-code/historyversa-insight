@@ -223,7 +223,7 @@ export const sendChat = createServerFn({ method: "POST" })
     await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "user", content: data.message });
 
     const messages = [
-      { role: "system", content: chatSystem(data.mode, data.subject) },
+      { role: "system", content: chatSystem(data.mode, data.subject) + FOLLOWUP_RULE },
       ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
       { role: "user", content: data.message },
     ];
