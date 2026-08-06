@@ -263,4 +263,29 @@
 }
 .rise-in { animation: riseIn 1s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
+/* ─── Archive loading experience ────────────────────────────────────── */
+
+@keyframes hvSweep {
+  from { transform: translateX(-30%); opacity: 0.25; }
+  50%  { opacity: 0.9; }
+  to   { transform: translateX(360%); opacity: 0.25; }
+}
+.hv-sweep { animation: hvSweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+@keyframes hvRail {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(420%); }
+}
+.hv-rail { animation: hvRail 2.6s ease-in-out infinite; }
+
+@keyframes hvChart {
+  from { stroke-dashoffset: 900; }
+  to   { stroke-dashoffset: 0; }
+}
+.cartograph path, .cartograph circle {
+  stroke-dasharray: 900;
+  animation: hvChart 6s ease-in-out infinite alternate;
+}
+
+
 
