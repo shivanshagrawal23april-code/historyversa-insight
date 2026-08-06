@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BookMarked, StickyNote, Trash2, Plus, Loader2, FileText } from "lucide-react";
+import { BookMarked, StickyNote, Trash2, Plus, FileText } from "lucide-react";
 import { useState } from "react";
 import { listNotes, listBookmarks, upsertNote, deleteNote, removeBookmark } from "@/lib/workspace.functions";
 import { toast } from "sonner";

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FolderOpen, Plus, Loader2, Trash2 } from "lucide-react";
+import { FolderOpen, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { listProjects, createProject, deleteProject } from "@/lib/workspace.functions";
 import { toast } from "sonner";

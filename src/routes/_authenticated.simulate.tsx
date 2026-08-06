@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect } from "react";
 import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { HistoricalMarkdown } from "@/components/HistoricalMarkdown";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
 
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
@@ -219,7 +219,7 @@ function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { sc
       <div className="max-w-3xl mx-auto p-10 markdown-body">
         <p className="eyebrow">Raw response</p>
         <h1>{title}</h1>
-        <ReactMarkdown>{analysis.raw ?? ""}</ReactMarkdown>
+        <HistoricalMarkdown>{analysis.raw ?? ""}</HistoricalMarkdown>
       </div>
     );
   }
