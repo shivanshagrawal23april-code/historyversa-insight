@@ -194,20 +194,41 @@ export function ChatInterface({
                       </div>
                     );
                   }
-                  const { body, followUps } = splitFollowUps(m.content);
+                  const { body: rawBody, context } = parseAnswer(m.content);
+                  const { body, followUps } = splitFollowUps(rawBody);
+                  const chips = context.next.length ? [] : followUps;
                   return (
                     <div key={m.id} className="ink-bleed-in relative pl-6 border-l-2 border-bronze/60">
                       <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-bronze border-2 border-parchment" />
-                      <p className="eyebrow mb-3">From the archivist</p>
+                      <div className="flex items-baseline justify-between gap-4 mb-3">
+                        <p className="eyebrow">From the archivist</p>
+                        {context.lens && (
+                          <p className="font-mono text-[9.5px] uppercase tracking-widest text-bronze-deep">
+                            Lens · {context.lens}
+                          </p>
+                        )}
+                      </div>
                       <div className="grid lg:grid-cols-[minmax(0,1fr)_230px] gap-8 items-start">
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-8">
                           <HistoricalMarkdown>{body}</HistoricalMarkdown>
+                          <ContextTimeline entries={context.timeline} onAsk={ask} subject={context.subject} />
+                          {context.map && (
+                            <ContextMapPanel
+                              places={context.map.places}
+                              why={context.map.why}
+                              span={context.map.span}
+                              onAsk={ask}
+                            />
+                          )}
+                          <ConnectedStrip ctx={context} onAsk={ask} />
+                          {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
                         </div>
                         <EntityPlates text={body} />
                       </div>
-                      {isLast && <FollowUps items={followUps} onAsk={ask} disabled={send.isPending} />}
+                      {isLast && chips.length > 0 && <FollowUps items={chips} onAsk={ask} disabled={send.isPending} />}
                     </div>
                   );
+
                 })}
                 {send.isPending && (
                   <div className="relative pl-6 border-l-2 border-bronze/60">
