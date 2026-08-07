@@ -4,11 +4,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send, BookOpen, Plus } from "lucide-react";
 import { sendChat, listThreads, getThread } from "@/lib/ai.functions";
+import { getJourney } from "@/lib/journey.functions";
 import { toast } from "sonner";
 import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
 import { AskProvider, EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
 import { splitFollowUps } from "@/lib/followups";
+import { parseAnswer } from "@/lib/answer-context";
+import { ContextMapPanel, ContextTimeline } from "@/components/ContextPanels";
+import { ConnectedStrip, JourneyPanel, NextDiscoveries } from "@/components/JourneyPanel";
 
 const OPENING_INQUIRIES = [
   "How did Rome become so powerful?",
@@ -16,6 +20,7 @@ const OPENING_INQUIRIES = [
   "Why did the Maya cities collapse?",
   "How did the Mongols conquer so fast?",
 ];
+
 
 export const Route = createFileRoute("/_authenticated/explore")({
   head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse" }] }),
@@ -43,8 +48,10 @@ export function ChatInterface({
   const listFn = useServerFn(listThreads);
   const getFn = useServerFn(getThread);
   const sendFn = useServerFn(sendChat);
+  const journeyFn = useServerFn(getJourney);
 
   const { data: threads = [] } = useQuery({ queryKey: ["threads", mode], queryFn: () => listFn({ data: { mode } }) });
+  const { data: journey } = useQuery({ queryKey: ["journey"], queryFn: () => journeyFn({}) });
   const { data: current } = useQuery({
     queryKey: ["thread", threadId],
     queryFn: () => getFn({ data: { threadId: threadId! } }),
@@ -57,9 +64,11 @@ export function ChatInterface({
       setThreadId(res.threadId);
       qc.invalidateQueries({ queryKey: ["threads", mode] });
       qc.invalidateQueries({ queryKey: ["thread", res.threadId] });
+      qc.invalidateQueries({ queryKey: ["journey"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [current?.messages, send.isPending]);
 
@@ -79,7 +88,9 @@ export function ChatInterface({
 
 
   return (
+    <AskProvider onAsk={ask}>
     <div className="grid lg:grid-cols-[300px_1fr] min-h-screen">
+
       {/* Left index — "call slips" */}
       <aside className="border-r border-ink/10 bg-parchment-2/50 overflow-y-auto max-h-screen">
         <div className="p-6 border-b border-ink/10">
@@ -138,8 +149,12 @@ export function ChatInterface({
               </ul>
             )}
           </div>
+
+          <EngravedRule className="mt-7 text-ink/20" />
+          <JourneyPanel journey={journey} onAsk={ask} />
         </div>
       </aside>
+
 
       {/* Right — the dispatch */}
       <div className="flex flex-col max-h-screen">
@@ -189,20 +204,41 @@ export function ChatInterface({
                       </div>
                     );
                   }
-                  const { body, followUps } = splitFollowUps(m.content);
+                  const { body: rawBody, context } = parseAnswer(m.content);
+                  const { body, followUps } = splitFollowUps(rawBody);
+                  const chips = context.next.length ? [] : followUps;
                   return (
                     <div key={m.id} className="ink-bleed-in relative pl-6 border-l-2 border-bronze/60">
                       <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-bronze border-2 border-parchment" />
-                      <p className="eyebrow mb-3">From the archivist</p>
+                      <div className="flex items-baseline justify-between gap-4 mb-3">
+                        <p className="eyebrow">From the archivist</p>
+                        {context.lens && (
+                          <p className="font-mono text-[9.5px] uppercase tracking-widest text-bronze-deep">
+                            Lens · {context.lens}
+                          </p>
+                        )}
+                      </div>
                       <div className="grid lg:grid-cols-[minmax(0,1fr)_230px] gap-8 items-start">
-                        <div className="min-w-0">
+                        <div className="min-w-0 space-y-8">
                           <HistoricalMarkdown>{body}</HistoricalMarkdown>
+                          <ContextTimeline entries={context.timeline} onAsk={ask} subject={context.subject} />
+                          {context.map && (
+                            <ContextMapPanel
+                              places={context.map.places}
+                              why={context.map.why}
+                              span={context.map.span}
+                              onAsk={ask}
+                            />
+                          )}
+                          <ConnectedStrip ctx={context} onAsk={ask} />
+                          {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
                         </div>
                         <EntityPlates text={body} />
                       </div>
-                      {isLast && <FollowUps items={followUps} onAsk={ask} disabled={send.isPending} />}
+                      {isLast && chips.length > 0 && <FollowUps items={chips} onAsk={ask} disabled={send.isPending} />}
                     </div>
                   );
+
                 })}
                 {send.isPending && (
                   <div className="relative pl-6 border-l-2 border-bronze/60">
@@ -239,5 +275,7 @@ export function ChatInterface({
         </form>
       </div>
     </div>
+    </AskProvider>
   );
+
 }
