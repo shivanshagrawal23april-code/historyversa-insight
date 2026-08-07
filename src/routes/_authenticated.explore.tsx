@@ -48,8 +48,10 @@ export function ChatInterface({
   const listFn = useServerFn(listThreads);
   const getFn = useServerFn(getThread);
   const sendFn = useServerFn(sendChat);
+  const journeyFn = useServerFn(getJourney);
 
   const { data: threads = [] } = useQuery({ queryKey: ["threads", mode], queryFn: () => listFn({ data: { mode } }) });
+  const { data: journey } = useQuery({ queryKey: ["journey"], queryFn: () => journeyFn({}) });
   const { data: current } = useQuery({
     queryKey: ["thread", threadId],
     queryFn: () => getFn({ data: { threadId: threadId! } }),
@@ -62,9 +64,11 @@ export function ChatInterface({
       setThreadId(res.threadId);
       qc.invalidateQueries({ queryKey: ["threads", mode] });
       qc.invalidateQueries({ queryKey: ["thread", res.threadId] });
+      qc.invalidateQueries({ queryKey: ["journey"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [current?.messages, send.isPending]);
 
