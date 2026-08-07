@@ -47,7 +47,7 @@ function num(v: unknown): number | undefined {
 
 function links(v: unknown): ContextLink[] {
   return asArray(v)
-    .map((raw) => {
+    .map((raw): ContextLink | null => {
       const o = (raw ?? {}) as Record<string, unknown>;
       const name = str(o.name) ?? str(o.label);
       if (!name) return null;
@@ -80,7 +80,7 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
   }
 
   const timeline = asArray(json.timeline)
-    .map((raw2) => {
+    .map((raw2): ContextTimelineEntry | null => {
       const o = (raw2 ?? {}) as Record<string, unknown>;
       const label = str(o.label) ?? str(o.name);
       const year = str(o.year) ?? str(o.when);
@@ -92,7 +92,7 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
 
   const mapRaw = (json.map ?? null) as Record<string, unknown> | null;
   const places = asArray(mapRaw?.places)
-    .map((raw2) => {
+    .map((raw2): ContextPlace | null => {
       const o = (raw2 ?? {}) as Record<string, unknown>;
       const name = str(o.name);
       const lat = num(o.lat);
@@ -105,7 +105,7 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
     .slice(0, 12);
 
   const next = asArray(json.next)
-    .map((raw2) => {
+    .map((raw2): ContextNext | null => {
       const o = (raw2 ?? {}) as Record<string, unknown>;
       const label = str(o.label) ?? str(o.name);
       const question = str(o.question) ?? label;
@@ -116,7 +116,7 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
     .slice(0, 6);
 
   const discovered = asArray(json.discovered)
-    .map((raw2) => {
+    .map((raw2): ContextDiscovery | null => {
       const o = (raw2 ?? {}) as Record<string, unknown>;
       const name = str(o.name);
       if (!name) return null;
