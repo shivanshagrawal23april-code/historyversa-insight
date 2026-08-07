@@ -185,13 +185,86 @@ Mode: HISTORICAL EXPLORER${subject ? ` — current subject: ${subject}` : ""}.
 Prefer structured answers with sections: Context · Key figures/events · Timeline · Comparisons · Sources. Name specific civilizations, rulers, battles, cities and dates explicitly — named entities are how the reader navigates deeper.`;
 }
 
-/** Every answer ends with clickable one-click follow-ups the reader can fire without typing. */
-const FOLLOWUP_RULE = `
+/** Rotating analytical lenses — the same subject asked twice must yield a genuinely different reading. */
+const LENSES = [
+  { id: "chronological", brief: "Narrate the sequence: how one development produced the next, with turning points dated." },
+  { id: "political", brief: "Centre institutions, legitimacy, factions, succession and administration." },
+  { id: "military", brief: "Centre armies, logistics, campaigns, tactics, frontiers and the cost of war." },
+  { id: "economic", brief: "Centre land, taxation, currency, trade routes, labour and material constraints." },
+  { id: "cultural", brief: "Centre religion, art, literacy, ideas, identity and daily life." },
+  { id: "geographic", brief: "Centre terrain, rivers, climate, distance and the map's pressure on events." },
+  { id: "biographical", brief: "Centre the decisive individuals — their formation, choices and blind spots." },
+  { id: "overlooked", brief: "Foreground lesser-known episodes, peripheries and non-elite actors usually skipped." },
+  { id: "historiographical", brief: "Centre how historians have disagreed about this and why the evidence allows it." },
+  { id: "comparative", brief: "Centre connections to contemporaneous societies and later echoes." },
+] as const;
 
-ALWAYS end every reply with a single final line in exactly this format, and nothing after it:
-[[FOLLOWUPS]] question one || question two || question three || question four
-Rules for that line: 3–4 short, specific, genuinely useful next questions that follow from what you just said (e.g. "What did Rome look like at its peak?", "How powerful was its army?", "What caused its fall?"). Each under 60 characters. Never repeat the user's question. Never add commentary around the line.`;
+const ANSWER_CONTRACT = `
+DEPTH AND SHAPE OF THE ANSWER
 
+Write like an expert historian building an exhibition wall, not a chatbot. Target 550–900 words of substance.
+Use this markdown structure, omitting any section that genuinely does not apply:
+
+## The short answer
+Three or four sentences that actually answer the question.
+
+## Context
+What world this happens in — the situation before the change.
+
+## How it unfolded
+The narrative, with concrete dates, names, places and numbers where they are known.
+
+## Why it happened
+Causes ranked: structural conditions first, then contingency and decisions.
+
+## Consequences
+What changed, in what order, and for whom.
+
+## Where historians disagree
+Two named positions and what evidence separates them (include only when a real dispute exists).
+
+## Sources
+3–5 real, verifiable works. Never invent a title, author or quote.
+
+Rules: no filler, no restating the question, no "as an AI". Prefer specific over general. Name entities explicitly — named people, cities, dynasties, battles and dates are how the reader navigates deeper.
+
+THE CONTEXT ENVELOPE
+
+After the prose, on its own line, emit exactly one block:
+
+[[CONTEXT]]
+{json}
+[[/CONTEXT]]
+
+The JSON shape (include a key ONLY when it genuinely helps explain THIS answer — omit the rest; never pad):
+{
+  "subject": "canonical subject of this answer, e.g. Roman Empire",
+  "lens": "the perspective you used",
+  "timeline": [{ "year": "27 BCE", "label": "Augustus founds the Principate", "note": "one clause of why it matters", "sort": -27 }],
+  "map": { "why": "one clause on why geography matters here", "span": "e.g. 117 CE", "places": [{ "name": "Rome", "lat": 41.9028, "lng": 12.4964, "year": "753 BCE —", "note": "one clause" }] },
+  "people": [{ "name": "Augustus", "why": "one clause" }],
+  "events": [{ "name": "Battle of Actium", "when": "31 BCE", "why": "one clause" }],
+  "connections": [{ "name": "Parthian Empire", "why": "how it connects" }],
+  "discovered": [{ "name": "Roman Empire", "kind": "civilization" }],
+  "next": [{ "label": "The Crisis of the Third Century", "question": "What broke the Roman Empire in the third century?" }]
+}
+Envelope rules:
+- timeline: 5–10 entries, chronological, real dates, ONLY when a sequence explains the topic. Omit for conceptual/definitional questions.
+- map: 3–8 real places with accurate decimal coordinates, ONLY when geography matters. Omit otherwise. Never invent coordinates you are unsure of.
+- discovered: every civilization, dynasty, period, person, event, battle, place or technology this answer taught. kind ∈ civilization|dynasty|period|person|event|battle|place|technology|idea.
+- next: 4–5 genuinely related next explorations grounded in real historical relationships, each with a full question.
+- Output valid JSON, no comments, no trailing commas, nothing after [[/CONTEXT]].`;
+
+type JourneyRow = { kind: string; ref_id: string | null };
+
+function journeyBrief(rows: JourneyRow[], subjectHint?: string): string {
+  if (!rows.length) return "";
+  const names = [...new Set(rows.map((r) => r.ref_id).filter((x): x is string => !!x))].slice(0, 40);
+  if (!names.length) return "";
+  return `
+THE READER'S JOURNEY SO FAR (already explored — build on it, do not re-explain from zero; reference these connections where they are real):
+${names.join(", ")}${subjectHint ? `\nThey have previously explored "${subjectHint}" — this time deliberately open a different door.` : ""}`;
+}
 
 export const sendChat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -222,8 +295,35 @@ export const sendChat = createServerFn({ method: "POST" })
     // Insert user message
     await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "user", content: data.message });
 
+    // What has this reader already discovered, and have they asked this before?
+    const { data: journey } = await supabase
+      .from("usage_events")
+      .select("kind, ref_id, meta, created_at")
+      .eq("kind", "discovery")
+      .order("created_at", { ascending: false })
+      .limit(120);
+
+    const askedBefore = (journey ?? []).filter((r) => {
+      const meta = (r.meta ?? {}) as { question?: string };
+      const q = (meta.question ?? "").toLowerCase();
+      if (!q) return false;
+      const a = new Set(q.split(/\W+/).filter((w) => w.length > 3));
+      const b = new Set(data.message.toLowerCase().split(/\W+/).filter((w) => w.length > 3));
+      const overlap = [...b].filter((w) => a.has(w)).length;
+      return b.size > 0 && overlap / b.size > 0.5;
+    });
+
+    const lens = LENSES[(askedBefore.length + (history?.length ?? 0)) % LENSES.length]!;
+
+    const sys = `${chatSystem(data.mode, data.subject)}
+${ANSWER_CONTRACT}
+${journeyBrief((journey ?? []) as JourneyRow[], askedBefore.length ? data.message.slice(0, 60) : undefined)}
+
+PERSPECTIVE FOR THIS ANSWER: **${lens.id}** — ${lens.brief}
+${askedBefore.length ? `This reader has covered similar ground ${askedBefore.length} time(s) already. Keep every fact consistent with what is known, but genuinely change the angle, the episodes chosen and the emphasis. Do not restate a previous framing.` : ""}`;
+
     const messages = [
-      { role: "system", content: chatSystem(data.mode, data.subject) + FOLLOWUP_RULE },
+      { role: "system", content: sys },
       ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
       { role: "user", content: data.message },
     ];
@@ -233,8 +333,24 @@ export const sendChat = createServerFn({ method: "POST" })
     await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "assistant", content: reply });
     await supabase.from("chat_threads").update({ updated_at: new Date().toISOString() }).eq("id", threadId);
 
-    return { threadId, reply };
+    // Record the journey — one row per newly discovered entity.
+    try {
+      const { parseAnswer } = await import("@/lib/answer-context");
+      const { context: ctx } = parseAnswer(reply);
+      const rows = ctx.discovered.slice(0, 12).map((d) => ({
+        user_id: userId,
+        kind: "discovery",
+        ref_id: d.name,
+        meta: { entity_kind: d.kind, subject: ctx.subject ?? null, question: data.message.slice(0, 200), thread_id: threadId } as never,
+      }));
+      if (rows.length) await supabase.from("usage_events").insert(rows);
+    } catch {
+      /* journey tracking is best-effort */
+    }
+
+    return { threadId, reply, lens: lens.id };
   });
+
 
 export const listThreads = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
