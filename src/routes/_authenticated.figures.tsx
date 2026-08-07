@@ -5,9 +5,9 @@ import { ChatInterface } from "./_authenticated.explore";
 import { FIGURES, type Figure } from "@/data/museum";
 
 export const Route = createFileRoute("/_authenticated/figures")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    f: typeof search.f === "string" ? search.f : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { f?: string } =>
+    typeof search.f === "string" ? { f: search.f } : {},
+
   head: () => ({
     meta: [
       { title: "Portrait Gallery — Interview Historical Figures | HistoryVerse AI" },
