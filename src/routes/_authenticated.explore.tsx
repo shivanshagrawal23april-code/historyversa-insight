@@ -4,11 +4,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send, BookOpen, Plus } from "lucide-react";
 import { sendChat, listThreads, getThread } from "@/lib/ai.functions";
+import { getJourney } from "@/lib/journey.functions";
 import { toast } from "sonner";
 import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
 import { AskProvider, EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
 import { splitFollowUps } from "@/lib/followups";
+import { parseAnswer } from "@/lib/answer-context";
+import { ContextMapPanel, ContextTimeline } from "@/components/ContextPanels";
+import { ConnectedStrip, JourneyPanel, NextDiscoveries } from "@/components/JourneyPanel";
 
 const OPENING_INQUIRIES = [
   "How did Rome become so powerful?",
@@ -16,6 +20,7 @@ const OPENING_INQUIRIES = [
   "Why did the Maya cities collapse?",
   "How did the Mongols conquer so fast?",
 ];
+
 
 export const Route = createFileRoute("/_authenticated/explore")({
   head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse" }] }),
