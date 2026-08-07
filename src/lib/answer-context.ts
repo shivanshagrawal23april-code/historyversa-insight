@@ -4,17 +4,17 @@
  * and next discoveries — but only the parts the answer actually needs.
  */
 
-export type ContextTimelineEntry = { year: string; label: string; note?: string; sort?: number };
-export type ContextPlace = { name: string; lat: number; lng: number; year?: string; note?: string };
-export type ContextLink = { name: string; why?: string; when?: string };
+export type ContextTimelineEntry = { year: string; label: string; note?: string | undefined; sort?: number | undefined };
+export type ContextPlace = { name: string; lat: number; lng: number; year?: string | undefined; note?: string | undefined };
+export type ContextLink = { name: string; why?: string | undefined; when?: string | undefined };
 export type ContextNext = { label: string; question: string };
 export type ContextDiscovery = { name: string; kind: string };
 
 export type AnswerContext = {
-  subject?: string;
-  lens?: string;
+  subject?: string | undefined;
+  lens?: string | undefined;
   timeline: ContextTimelineEntry[];
-  map: { why?: string; span?: string; places: ContextPlace[] } | null;
+  map: { why?: string | undefined; span?: string | undefined; places: ContextPlace[] } | null;
   people: ContextLink[];
   events: ContextLink[];
   connections: ContextLink[];
