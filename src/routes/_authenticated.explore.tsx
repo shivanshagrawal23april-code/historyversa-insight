@@ -275,5 +275,7 @@ export function ChatInterface({
         </form>
       </div>
     </div>
+    </AskProvider>
   );
+
 }
