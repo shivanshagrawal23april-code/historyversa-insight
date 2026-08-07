@@ -147,8 +147,12 @@ export function ChatInterface({
               </ul>
             )}
           </div>
+
+          <EngravedRule className="mt-7 text-ink/20" />
+          <JourneyPanel journey={journey} onAsk={ask} />
         </div>
       </aside>
+
 
       {/* Right — the dispatch */}
       <div className="flex flex-col max-h-screen">
