@@ -88,7 +88,9 @@ export function ChatInterface({
 
 
   return (
+    <AskProvider onAsk={ask}>
     <div className="grid lg:grid-cols-[300px_1fr] min-h-screen">
+
       {/* Left index — "call slips" */}
       <aside className="border-r border-ink/10 bg-parchment-2/50 overflow-y-auto max-h-screen">
         <div className="p-6 border-b border-ink/10">
