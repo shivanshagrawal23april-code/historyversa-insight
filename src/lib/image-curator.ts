@@ -3,8 +3,23 @@
  * Ranking = relevance + authenticity + visual quality + uniqueness + category diversity.
  */
 
-import type { ArchiveImage } from "./archive-images.server";
 import type { MemoryIndex } from "./image-memory";
+
+/** One authentic archival image with its provenance. */
+export type ArchiveImage = {
+  /** Stable identity across crops/resizes — used for de-duplication and memory. */
+  key: string;
+  title: string;
+  description?: string | undefined;
+  credit?: string | undefined;
+  licence?: string | undefined;
+  url: string;
+  thumb: string;
+  width: number;
+  height: number;
+  mime: string;
+  sourcePage: string;
+};
 
 export type VisualBeat = {
   concept: string;
