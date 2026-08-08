@@ -8,7 +8,8 @@ import { getJourney } from "@/lib/journey.functions";
 import { toast } from "sonner";
 import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
-import { AskProvider, EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { AskProvider, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { AnswerVisuals } from "@/components/AnswerVisuals";
 import { splitFollowUps } from "@/lib/followups";
 import { parseAnswer } from "@/lib/answer-context";
 import { ContextMapPanel, ContextTimeline } from "@/components/ContextPanels";
@@ -218,22 +219,25 @@ export function ChatInterface({
                           </p>
                         )}
                       </div>
-                      <div className="grid lg:grid-cols-[minmax(0,1fr)_230px] gap-8 items-start">
-                        <div className="min-w-0 space-y-8">
-                          <HistoricalMarkdown>{body}</HistoricalMarkdown>
-                          <ContextTimeline entries={context.timeline} onAsk={ask} subject={context.subject} />
-                          {context.map && (
-                            <ContextMapPanel
-                              places={context.map.places}
-                              why={context.map.why}
-                              span={context.map.span}
-                              onAsk={ask}
-                            />
-                          )}
-                          <ConnectedStrip ctx={context} onAsk={ask} />
-                          {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
-                        </div>
-                        <EntityPlates text={body} />
+                      <div className="min-w-0 space-y-8">
+                        <HistoricalMarkdown>{body}</HistoricalMarkdown>
+                        <AnswerVisuals
+                          cacheKey={m.id}
+                          visuals={context.visuals}
+                          subject={context.subject}
+                          fallbackText={body}
+                        />
+                        <ContextTimeline entries={context.timeline} onAsk={ask} subject={context.subject} />
+                        {context.map && (
+                          <ContextMapPanel
+                            places={context.map.places}
+                            why={context.map.why}
+                            span={context.map.span}
+                            onAsk={ask}
+                          />
+                        )}
+                        <ConnectedStrip ctx={context} onAsk={ask} />
+                        {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
                       </div>
                       {isLast && chips.length > 0 && <FollowUps items={chips} onAsk={ask} disabled={send.isPending} />}
                     </div>

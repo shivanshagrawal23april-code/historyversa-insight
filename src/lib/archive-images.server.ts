@@ -1,0 +1,126 @@
+/**
+ * Archival image retrieval — Wikimedia Commons only. No image generation, ever.
+ * Returns authentic paintings, archival photographs, historical maps, manuscripts,
+ * sculptures, artifacts and architecture with full credit metadata.
+ */
+
+import type { ArchiveImage } from "./image-curator";
+
+export type { ArchiveImage };
+
+const API = "https://commons.wikimedia.org/w/api.php";
+
+/** Files whose titles signal charts, logos, icons, flags and other non-archival material. */
+const TITLE_REJECT =
+  /(logo|icon|flag of|coat of arms|blank map|locator|template|svg|chart|graph|diagram of|screenshot|barnstar|wikimedia|wikipedia|commons-|user:|banner|stub|symbol|emblem|qr code|spectrum|nuvola|crystal|button)/i;
+
+/** Modern-looking material that breaks the archival register. */
+const DESC_REJECT = /(stock photo|reenactment|cosplay|video game|movie still|3d render|selfie|tourists?\b)/i;
+
+const IMAGE_MIME = /^image\/(jpeg|png|tiff|webp)$/;
+
+function stripHtml(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const t = v
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&[a-z]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t ? t.slice(0, 400) : undefined;
+}
+
+/**
+ * Collapse crop/retouch/resize variants of the same artwork to one identity so
+ * "different URL, same picture" cannot slip through de-duplication.
+ */
+export function imageKey(title: string): string {
+  return title
+    .replace(/^File:/i, "")
+    .replace(/\.(jpe?g|png|tiff?|webp)$/i, "")
+    .toLowerCase()
+    .replace(/\b(cropped?|crop|retouched?|edit|edited|restored?|restoration|detail|full|large|small|thumb|scan|version|copy|colou?ri[sz]ed)\b/g, " ")
+    .replace(/\b\d{2,5}\s?[x×]\s?\d{2,5}\b/g, " ")
+    .replace(/\b(p|page|pl|plate|fig|no)\.?\s?\d+\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+type CommonsPage = {
+  title?: string;
+  imageinfo?: Array<{
+    url?: string;
+    thumburl?: string;
+    descriptionurl?: string;
+    width?: number;
+    height?: number;
+    mime?: string;
+    extmetadata?: Record<string, { value?: unknown }>;
+  }>;
+};
+
+/** One Commons search. Never throws: an unavailable archive degrades to zero results. */
+export async function searchCommons(query: string, limit = 14): Promise<ArchiveImage[]> {
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    origin: "*",
+    generator: "search",
+    gsrsearch: `filetype:bitmap ${query}`,
+    gsrnamespace: "6",
+    gsrlimit: String(Math.min(limit, 30)),
+    prop: "imageinfo",
+    iiprop: "url|size|mime|extmetadata",
+    iiurlwidth: "1400",
+  });
+
+  let json: { query?: { pages?: Record<string, CommonsPage> } };
+  try {
+    const res = await fetch(`${API}?${params.toString()}`, {
+      headers: { "User-Agent": "HistoryVersa/1.0 (archival image curation)" },
+    });
+    if (!res.ok) return [];
+    json = (await res.json()) as typeof json;
+  } catch {
+    return [];
+  }
+
+  const pages = Object.values(json.query?.pages ?? {});
+  const out: ArchiveImage[] = [];
+
+  for (const page of pages) {
+    const info = page.imageinfo?.[0];
+    const title = page.title ?? "";
+    if (!info?.url || !title) continue;
+    if (TITLE_REJECT.test(title)) continue;
+
+    const mime = info.mime ?? "";
+    if (!IMAGE_MIME.test(mime)) continue;
+
+    const width = info.width ?? 0;
+    const height = info.height ?? 0;
+    if (width < 700 || height < 480) continue; // hard resolution floor
+
+    const ratio = width / height;
+    if (ratio > 3.4 || ratio < 0.42) continue; // banners and strips
+
+    const meta = info.extmetadata ?? {};
+    const description = stripHtml(meta.ImageDescription?.value) ?? stripHtml(meta.ObjectName?.value);
+    if (description && DESC_REJECT.test(description)) continue;
+
+    out.push({
+      key: imageKey(title),
+      title: title.replace(/^File:/i, "").replace(/\.[a-z]+$/i, "").replace(/_/g, " "),
+      description,
+      credit: stripHtml(meta.Artist?.value) ?? stripHtml(meta.Credit?.value),
+      licence: stripHtml(meta.LicenseShortName?.value),
+      url: info.thumburl ?? info.url,
+      thumb: info.thumburl ?? info.url,
+      width,
+      height,
+      mime,
+      sourcePage: info.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(title)}`,
+    });
+  }
+
+  return out;
+}

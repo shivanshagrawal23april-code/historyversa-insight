@@ -559,6 +559,24 @@ export type Database = {
         }
         Relationships: []
       }
+      image_search_cache: {
+        Row: {
+          cache_key: string
+          created_at: string
+          results: Json
+        }
+        Insert: {
+          cache_key: string
+          created_at?: string
+          results: Json
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          results?: Json
+        }
+        Relationships: []
+      }
       note_citations: {
         Row: {
           anchor: string | null
@@ -903,6 +921,36 @@ export type Database = {
           title?: string
           user_id?: string
           view_count?: number
+        }
+        Relationships: []
+      }
+      shown_images: {
+        Row: {
+          category: string | null
+          created_at: string
+          era: string | null
+          id: string
+          image_key: string
+          subject: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          era?: string | null
+          id?: string
+          image_key: string
+          subject?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          era?: string | null
+          id?: string
+          image_key?: string
+          subject?: string | null
+          user_id?: string
         }
         Relationships: []
       }

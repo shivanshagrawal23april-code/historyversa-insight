@@ -9,6 +9,15 @@ export type ContextPlace = { name: string; lat: number; lng: number; year?: stri
 export type ContextLink = { name: string; why?: string | undefined; when?: string | undefined };
 export type ContextNext = { label: string; question: string };
 export type ContextDiscovery = { name: string; kind: string };
+/** A visual concept the answer asks the archive for — see image-curator. */
+export type ContextVisual = {
+  concept: string;
+  category: string;
+  era?: string | undefined;
+  query: string;
+  role: string;
+  caption?: string | undefined;
+};
 
 export type AnswerContext = {
   subject?: string | undefined;
@@ -20,6 +29,7 @@ export type AnswerContext = {
   connections: ContextLink[];
   discovered: ContextDiscovery[];
   next: ContextNext[];
+  visuals: ContextVisual[];
 };
 
 const EMPTY: AnswerContext = {
@@ -30,6 +40,7 @@ const EMPTY: AnswerContext = {
   connections: [],
   discovered: [],
   next: [],
+  visuals: [],
 };
 
 const BLOCK = /\[\[CONTEXT\]\]\s*([\s\S]*?)(?:\[\[\/CONTEXT\]\]|$)/i;
@@ -125,6 +136,24 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
     .filter((x): x is ContextDiscovery => !!x)
     .slice(0, 20);
 
+  const visuals = asArray(json.visuals)
+    .map((raw2): ContextVisual | null => {
+      const o = (raw2 ?? {}) as Record<string, unknown>;
+      const concept = str(o.concept) ?? str(o.subject) ?? str(o.name);
+      const query = str(o.query) ?? concept;
+      if (!concept || !query) return null;
+      return {
+        concept,
+        category: (str(o.category) ?? "scene").toLowerCase(),
+        era: str(o.era),
+        query,
+        role: (str(o.role) ?? "context").toLowerCase(),
+        caption: str(o.caption) ?? str(o.why),
+      };
+    })
+    .filter((x): x is ContextVisual => !!x)
+    .slice(0, 10);
+
   return {
     body,
     context: {
@@ -137,6 +166,7 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
       connections: links(json.connections),
       discovered,
       next,
+      visuals,
     },
   };
 }

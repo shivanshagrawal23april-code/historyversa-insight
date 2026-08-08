@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect } from "react";
 import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
 import { HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { AnswerVisuals } from "@/components/AnswerVisuals";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
 
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
@@ -38,6 +39,7 @@ type Analysis = {
   overall_confidence?: string;
   overall_probability_of_this_path?: string;
   sources?: Array<{ kind: string; citation: string; relevance: string }>;
+  visuals?: Array<{ concept: string; category?: string; era?: string; query?: string; role?: string; caption?: string }>;
   raw?: string;
   parse_error?: boolean;
   error?: string;
@@ -251,6 +253,27 @@ function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { sc
           <p className="mt-2 text-lg text-ink-2 leading-relaxed">{analysis.abstract}</p>
         </section>
       )}
+
+      {analysis.visuals?.length ? (
+        <div className="mt-10">
+          <AnswerVisuals
+            cacheKey={`scenario-${scenarioId}`}
+            subject={analysis.title ?? title}
+            fallbackText={`${title} ${premise}`}
+            visuals={analysis.visuals
+              .filter((v) => v.concept)
+              .map((v) => ({
+                concept: v.concept,
+                category: (v.category ?? "scene").toLowerCase(),
+                era: v.era,
+                query: v.query ?? v.concept,
+                role: (v.role ?? "context").toLowerCase(),
+                caption: v.caption,
+              }))}
+          />
+        </div>
+      ) : null}
+
 
       {analysis.point_of_divergence && (
         <Section title="Point of divergence">
