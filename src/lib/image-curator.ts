@@ -77,9 +77,14 @@ function scoreCandidate(
   const text = `${img.title} ${img.description ?? ""}`;
   const t = tokens(text);
 
-  // Relevance: does this file actually depict the beat and the answer's subject?
-  const beatTokens = new Set(tokens(`${beat.concept} ${beat.query} ${beat.era ?? ""}`));
-  let score = 4 * overlap(t.slice(0, 40), beatTokens) + 2 * overlap(t.slice(0, 40), subjectTokens);
+  // Relevance: how much of the beat (and the answer's subject) does this file actually depict?
+  const fileTokens = new Set(t);
+  const titleTokens = new Set(tokens(img.title));
+  const beatTokens = [...new Set(tokens(`${beat.concept} ${beat.query} ${beat.era ?? ""}`))];
+  let score =
+    3.2 * overlap(beatTokens, fileTokens) +
+    1.6 * overlap(beatTokens, titleTokens) +
+    1.2 * overlap([...subjectTokens], fileTokens);
 
   // Historical authenticity
   if (AUTHENTIC.test(text)) score += 1.6;
