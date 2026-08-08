@@ -218,29 +218,25 @@ export function ChatInterface({
                           </p>
                         )}
                       </div>
-                      <div className="grid lg:grid-cols-[minmax(0,1fr)_230px] gap-8 items-start">
-                        <div className="min-w-0 space-y-8">
-                          <HistoricalMarkdown>{body}</HistoricalMarkdown>
-                          <ContextTimeline entries={context.timeline} onAsk={ask} subject={context.subject} />
-                          {context.map && (
-                            <ContextMapPanel
-                              places={context.map.places}
-                              why={context.map.why}
-                              span={context.map.span}
-                              onAsk={ask}
-                            />
-                          )}
-                          <ConnectedStrip ctx={context} onAsk={ask} />
-                          {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
-                        </div>
-                        <div className="min-w-0">
-                          <AnswerVisuals
-                            cacheKey={m.id}
-                            visuals={context.visuals}
-                            subject={context.subject}
-                            fallbackText={body}
+                      <div className="min-w-0 space-y-8">
+                        <HistoricalMarkdown>{body}</HistoricalMarkdown>
+                        <AnswerVisuals
+                          cacheKey={m.id}
+                          visuals={context.visuals}
+                          subject={context.subject}
+                          fallbackText={body}
+                        />
+                        <ContextTimeline entries={context.timeline} onAsk={ask} subject={context.subject} />
+                        {context.map && (
+                          <ContextMapPanel
+                            places={context.map.places}
+                            why={context.map.why}
+                            span={context.map.span}
+                            onAsk={ask}
                           />
-                        </div>
+                        )}
+                        <ConnectedStrip ctx={context} onAsk={ask} />
+                        {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
                       </div>
                       {isLast && chips.length > 0 && <FollowUps items={chips} onAsk={ask} disabled={send.isPending} />}
                     </div>
