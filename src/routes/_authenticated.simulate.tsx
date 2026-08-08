@@ -38,6 +38,7 @@ type Analysis = {
   overall_confidence?: string;
   overall_probability_of_this_path?: string;
   sources?: Array<{ kind: string; citation: string; relevance: string }>;
+  visuals?: Array<{ concept: string; category?: string; era?: string; query?: string; role?: string; caption?: string }>;
   raw?: string;
   parse_error?: boolean;
   error?: string;
