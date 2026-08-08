@@ -233,7 +233,14 @@ export function ChatInterface({
                           <ConnectedStrip ctx={context} onAsk={ask} />
                           {isLast && <NextDiscoveries ctx={context} onAsk={ask} disabled={send.isPending} />}
                         </div>
-                        <EntityPlates text={body} />
+                        <div className="min-w-0">
+                          <AnswerVisuals
+                            cacheKey={m.id}
+                            visuals={context.visuals}
+                            subject={context.subject}
+                            fallbackText={body}
+                          />
+                        </div>
                       </div>
                       {isLast && chips.length > 0 && <FollowUps items={chips} onAsk={ask} disabled={send.isPending} />}
                     </div>
