@@ -78,8 +78,11 @@ You are running the ALTERNATE HISTORY SIMULATOR. Respond ONLY with valid JSON ma
   "counter_scenarios": ["A shorter alt-outcome if a key assumption fails", "Another"],
   "overall_confidence": "high|medium|low",
   "overall_probability_of_this_path": "e.g. ~15% — this is one of several plausible outcomes",
-  "sources": [{ "kind": "book|paper|primary|archive", "citation": "Author, Title (Year). Publisher.", "relevance": "why this source informs the analysis" }]
+  "sources": [{ "kind": "book|paper|primary|archive", "citation": "Author, Title (Year). Publisher.", "relevance": "why this source informs the analysis" }],
+  "visuals": [{ "concept": "specific real subject to illustrate", "category": "portrait|map|battle|architecture|artifact|manuscript|sculpture|painting|daily-life|landscape|aftermath|technology", "era": "period of the material", "query": "precise Wikimedia Commons search phrase", "role": "context|event|development|consequence", "caption": "one line: what it shows and why it matters" }]
 }
+
+"visuals": 3–6 beats of REAL historical material (the world as it actually was before and around the divergence) — never invented alt-history imagery. Order them context → event → development → consequence, vary the category, and give precise archive search phrases naming real artworks, maps, places or events.
 
 Ground every claim in historical evidence. Cite real, verifiable sources. Do not invent titles or authors. If uncertain about a source, omit it rather than fabricate.`;
 
