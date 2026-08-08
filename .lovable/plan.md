@@ -31,7 +31,7 @@ For each beat, retrieve candidates and score them:
 
 De-dupe near-identical images, not just identical URLs: normalise Commons file titles (strip crop/resize/retouch/detail suffixes, resolution and page numbers), and reject candidates sharing a normalised title, a source artwork page, or a very close title similarity with something already picked or recently seen.
 
-Keep only beats that survive: **3 excellent images beat 8 mediocre ones**, and a beat with no good candidate is dropped rather than filled.
+Keep only beats that survive: **3 excellent images beat 8 mediocre ones**, and a beat with no good candidate is dropped rather than filled. Count flexes with the topic — 2–4 for a simple question, 4–6 for a normal one, 6–8 for a deep exploration — and never pads to a fixed grid.
 
 ## 4. Visual memory across the exploration
 
