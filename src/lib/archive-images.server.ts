@@ -4,20 +4,9 @@
  * sculptures, artifacts and architecture with full credit metadata.
  */
 
-export type ArchiveImage = {
-  /** Stable identity across crops/resizes — used for de-duplication and memory. */
-  key: string;
-  title: string;
-  description?: string | undefined;
-  credit?: string | undefined;
-  licence?: string | undefined;
-  url: string;
-  thumb: string;
-  width: number;
-  height: number;
-  mime: string;
-  sourcePage: string;
-};
+import type { ArchiveImage } from "./image-curator";
+
+export type { ArchiveImage };
 
 const API = "https://commons.wikimedia.org/w/api.php";
 
