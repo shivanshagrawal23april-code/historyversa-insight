@@ -5,17 +5,17 @@ import { EXHIBITS } from "@/data/exhibits";
 
 /** Cinematic civilization rotator: random opening scene, slow cross-fades, no carousel chrome. */
 export function HeroRotator() {
-  const [order] = useState(() => {
-    const start = Math.floor(Math.random() * EXHIBITS.length);
-    return Array.from({ length: EXHIBITS.length }, (_, i) => (start + i) % EXHIBITS.length);
-  });
+  // Deterministic on the server; the random opening scene is chosen after hydration.
+  const [offset, setOffset] = useState(0);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
+    setOffset(Math.floor(Math.random() * EXHIBITS.length));
     const t = setInterval(() => setStep((s) => s + 1), 9000);
     return () => clearInterval(t);
   }, []);
 
+  const order = Array.from({ length: EXHIBITS.length }, (_, i) => (offset + i) % EXHIBITS.length);
   const active = order[step % order.length]!;
 
   return (
