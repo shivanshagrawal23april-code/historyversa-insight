@@ -253,6 +253,27 @@ function ScenarioReport({ scenarioId, analysis, title, premise, onBranch }: { sc
         </section>
       )}
 
+      {analysis.visuals?.length ? (
+        <div className="mt-10">
+          <AnswerVisuals
+            cacheKey={`scenario-${scenarioId}`}
+            subject={analysis.title ?? title}
+            fallbackText={`${title} ${premise}`}
+            visuals={analysis.visuals
+              .filter((v) => v.concept)
+              .map((v) => ({
+                concept: v.concept,
+                category: (v.category ?? "scene").toLowerCase(),
+                era: v.era,
+                query: v.query ?? v.concept,
+                role: (v.role ?? "context").toLowerCase(),
+                caption: v.caption,
+              }))}
+          />
+        </div>
+      ) : null}
+
+
       {analysis.point_of_divergence && (
         <Section title="Point of divergence">
           <p className="text-ink-soft leading-relaxed">{analysis.point_of_divergence}</p>
