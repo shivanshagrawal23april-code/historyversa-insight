@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect } from "react";
 import { GitBranch, Loader2, Sparkles, Trash2, Play, BookMarked, AlertCircle, Share2, Copy, Check, CornerDownRight } from "lucide-react";
 import { HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { AnswerVisuals } from "@/components/AnswerVisuals";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
 
 import { runSimulation, listScenarios, getScenario, deleteScenario } from "@/lib/ai.functions";
