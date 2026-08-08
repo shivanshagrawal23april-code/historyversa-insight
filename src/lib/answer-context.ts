@@ -9,6 +9,15 @@ export type ContextPlace = { name: string; lat: number; lng: number; year?: stri
 export type ContextLink = { name: string; why?: string | undefined; when?: string | undefined };
 export type ContextNext = { label: string; question: string };
 export type ContextDiscovery = { name: string; kind: string };
+/** A visual concept the answer asks the archive for — see image-curator. */
+export type ContextVisual = {
+  concept: string;
+  category: string;
+  era?: string | undefined;
+  query: string;
+  role: string;
+  caption?: string | undefined;
+};
 
 export type AnswerContext = {
   subject?: string | undefined;
@@ -20,6 +29,7 @@ export type AnswerContext = {
   connections: ContextLink[];
   discovered: ContextDiscovery[];
   next: ContextNext[];
+  visuals: ContextVisual[];
 };
 
 const EMPTY: AnswerContext = {
@@ -30,6 +40,7 @@ const EMPTY: AnswerContext = {
   connections: [],
   discovered: [],
   next: [],
+  visuals: [],
 };
 
 const BLOCK = /\[\[CONTEXT\]\]\s*([\s\S]*?)(?:\[\[\/CONTEXT\]\]|$)/i;
