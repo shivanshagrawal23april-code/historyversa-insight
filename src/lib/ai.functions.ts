@@ -188,48 +188,88 @@ Mode: HISTORICAL EXPLORER${subject ? ` — current subject: ${subject}` : ""}.
 Prefer structured answers with sections: Context · Key figures/events · Timeline · Comparisons · Sources. Name specific civilizations, rulers, battles, cities and dates explicitly — named entities are how the reader navigates deeper.`;
 }
 
-/** Rotating analytical lenses — the same subject asked twice must yield a genuinely different reading. */
-const LENSES = [
-  { id: "chronological", brief: "Narrate the sequence: how one development produced the next, with turning points dated." },
-  { id: "political", brief: "Centre institutions, legitimacy, factions, succession and administration." },
-  { id: "military", brief: "Centre armies, logistics, campaigns, tactics, frontiers and the cost of war." },
-  { id: "economic", brief: "Centre land, taxation, currency, trade routes, labour and material constraints." },
-  { id: "cultural", brief: "Centre religion, art, literacy, ideas, identity and daily life." },
-  { id: "geographic", brief: "Centre terrain, rivers, climate, distance and the map's pressure on events." },
-  { id: "biographical", brief: "Centre the decisive individuals — their formation, choices and blind spots." },
-  { id: "overlooked", brief: "Foreground lesser-known episodes, peripheries and non-elite actors usually skipped." },
-  { id: "historiographical", brief: "Centre how historians have disagreed about this and why the evidence allows it." },
-  { id: "comparative", brief: "Centre connections to contemporaneous societies and later echoes." },
-] as const;
+type QuestionPlan = {
+  type: "direct" | "definition" | "causal" | "comparison" | "timeline" | "counterfactual" | "evaluation" | "biography" | "debate" | "figure";
+  language: "English" | "Hindi";
+  depth: "brief" | "standard" | "deep";
+  instructions: string;
+};
+
+function planQuestion(message: string, mode: "explorer" | "figure" | "debate"): QuestionPlan {
+  const text = message.trim();
+  const lower = text.toLowerCase();
+  const language = /[\u0900-\u097F]/.test(text) ? "Hindi" : "English";
+  const depth = text.length > 190 || /\b(detail|detailed|in depth|comprehensive|analyse|analyze|explain fully)\b/i.test(text)
+    ? "deep"
+    : text.length < 75 ? "brief" : "standard";
+
+  if (mode === "figure") return {
+    type: "figure", language, depth,
+    instructions: "Answer the user's exact question in character first. Keep the historical boundary clear and use a short historian's note only when necessary.",
+  };
+  if (mode === "debate") return {
+    type: "debate", language, depth,
+    instructions: "Frame the exact proposition fairly, then compare the strongest evidence for each real historical interpretation. State which conclusion the evidence supports and why.",
+  };
+  if (/\b(compare|comparison|difference|different|versus|vs\.?|better than|similarities)\b/.test(lower)) return {
+    type: "comparison", language, depth,
+    instructions: "Compare only the criteria implied by the question. Lead with a clear verdict or key difference, then use a compact table or paired bullets. Do not turn this into a general history of both topics.",
+  };
+  if (/\b(what if|alternate history|alternative history|if .+ (won|lost|survived|died|happened))\b/.test(lower)) return {
+    type: "counterfactual", language, depth,
+    instructions: "State the historical baseline, make the minimum necessary assumptions, then trace the most plausible consequences. Separate supported history from counterfactual inference and give confidence levels.",
+  };
+  if (/\b(why|cause|caused|reason|reasons|how did|how was|led to|resulted in)\b/.test(lower)) return {
+    type: "causal", language, depth,
+    instructions: "Answer the causal question immediately. Rank the causes by importance, explain their mechanism, and distinguish long-term conditions from the trigger. Include consequences only when they answer the question.",
+  };
+  if (/\b(when|timeline|chronology|history of|evolution|sequence|before|after)\b/.test(lower)) return {
+    type: "timeline", language, depth,
+    instructions: "Give the requested sequence in chronological order, making the turning points and their significance explicit. Do not add unrelated background.",
+  };
+  if (/\b(was|were|should|good|bad|greatest|best|worst|successful|failure|justify|justified)\b/.test(lower)) return {
+    type: "evaluation", language, depth,
+    instructions: "Define the standard of judgment before giving a measured verdict. Present the strongest evidence on both sides and say what conclusion follows, rather than hiding behind neutrality.",
+  };
+  if (/\b(who|person|leader|ruler|emperor|king|queen|biography)\b/.test(lower)) return {
+    type: "biography", language, depth,
+    instructions: "Identify the person and answer the exact point about them. Focus on choices, constraints and consequences; do not give a full life story unless the user asks for one.",
+  };
+  if (/\b(what is|what was|define|meaning|meaning of|explain)\b/.test(lower)) return {
+    type: "definition", language, depth,
+    instructions: "Start with a precise, plain-language definition or answer. Then give only the historical context and examples needed to make it useful.",
+  };
+  return {
+    type: "direct", language, depth,
+    instructions: "Infer the user’s real question, answer it directly in the opening, then add only the context that makes the answer clearer, more accurate or more interesting.",
+  };
+}
+
+function answerPlanBrief(question: string, plan: QuestionPlan): string {
+  const length = plan.depth === "brief" ? "120–260 words" : plan.depth === "standard" ? "300–600 words" : "650–1,000 words";
+  return `
+QUESTION UNDERSTANDING
+The user's exact question is: "${question}".
+Question type: ${plan.type}. Required response language: ${plan.language}. Target depth: ${plan.depth} (${length}).
+
+${plan.instructions}
+
+Before writing, silently identify the subject, time/place, task and any ambiguity. If a minor ambiguity has an obvious best reading, state that reading in one short phrase and answer; do not ask a follow-up just to avoid answering. If the question contains a false premise, correct it courteously before answering. Every paragraph must advance the answer to this specific question.`;
+}
 
 const ANSWER_CONTRACT = `
-DEPTH AND SHAPE OF THE ANSWER
+ANSWER QUALITY CONTRACT
 
-Write like an expert historian building an exhibition wall, not a chatbot. Target 550–900 words of substance.
-Use this markdown structure, omitting any section that genuinely does not apply:
-
-## The short answer
-Three or four sentences that actually answer the question.
-
-## Context
-What world this happens in — the situation before the change.
-
-## How it unfolded
-The narrative, with concrete dates, names, places and numbers where they are known.
-
-## Why it happened
-Causes ranked: structural conditions first, then contingency and decisions.
-
-## Consequences
-What changed, in what order, and for whom.
-
-## Where historians disagree
-Two named positions and what evidence separates them (include only when a real dispute exists).
-
-## Sources
-3–5 real, verifiable works. Never invent a title, author or quote.
-
-Rules: no filler, no restating the question, no "as an AI". Prefer specific over general. Name entities explicitly — named people, cities, dynasties, battles and dates are how the reader navigates deeper.
+Write like a first-rate historian who has understood the question, not a chatbot filling a template.
+- Open with a direct answer in 1–4 sentences. Never begin with vague background such as "throughout history" or "it is complex".
+- Adapt the shape to the question plan. Do not force Context, Timeline, Causes, Consequences or Historiography headings when they do not help.
+- Use headings only when they improve clarity. A simple factual question may need just a direct answer, a few bullets and sources.
+- Give concrete names, dates, places and numbers only when they are relevant and you are confident they are correct.
+- Distinguish established fact from interpretation and inference naturally in the prose. State uncertainty plainly; do not manufacture balance where historians do not disagree.
+- Include 2–5 real, verifiable sources under a "Sources" heading for substantive answers. Never invent authors, titles, quotations, links or archival references. If you cannot verify a source from reliable knowledge, leave it out.
+- Match the user's language. Do not use Hinglish when the user writes in Hindi.
+- Do not repeat the question, pad the answer, use stock phrases, or mention being an AI.
+- Before responding, silently check: (1) Did the opening answer the exact question? (2) Is every section relevant? (3) Are claims and sources honest? Revise if any answer is no.
 
 THE CONTEXT ENVELOPE
 
@@ -242,7 +282,7 @@ After the prose, on its own line, emit exactly one block:
 The JSON shape (include a key ONLY when it genuinely helps explain THIS answer — omit the rest; never pad):
 {
   "subject": "canonical subject of this answer, e.g. Roman Empire",
-  "lens": "the perspective you used",
+  "lens": "the question-aware answer type you used",
   "timeline": [{ "year": "27 BCE", "label": "Augustus founds the Principate", "note": "one clause of why it matters", "sort": -27 }],
   "map": { "why": "one clause on why geography matters here", "span": "e.g. 117 CE", "places": [{ "name": "Rome", "lat": 41.9028, "lng": 12.4964, "year": "753 BCE —", "note": "one clause" }] },
   "people": [{ "name": "Augustus", "why": "one clause" }],
@@ -256,14 +296,14 @@ Envelope rules:
 - timeline: 5–10 entries, chronological, real dates, ONLY when a sequence explains the topic. Omit for conceptual/definitional questions.
 - map: 3–8 real places with accurate decimal coordinates, ONLY when geography matters. Omit otherwise. Never invent coordinates you are unsure of.
 - discovered: every civilization, dynasty, period, person, event, battle, place or technology this answer taught. kind ∈ civilization|dynasty|period|person|event|battle|place|technology|idea.
-- next: 4–5 genuinely related next explorations grounded in real historical relationships, each with a full question.
+- next: 2–4 genuinely related next explorations grounded in real historical relationships, each with a full question. Omit when no useful next step exists.
 - visuals: THE VISUAL PLAN for this exact question — 3–8 beats, one per distinct visual concept that genuinely helps explain it. Requirements:
   · Each beat: "concept" (the specific subject), "category" ∈ portrait|map|battle|architecture|artifact|manuscript|sculpture|painting|daily-life|landscape|aftermath|technology, "era" (period of the material), "query" (a precise Wikimedia Commons search phrase naming the artwork, map, place or event — not a vague topic), "role" ∈ context|event|development|consequence, "caption" (one line: what it shows and why it matters).
   · Order the beats as a story: context → event → development → consequence.
   · Never repeat a category unless the topic truly demands it. Do not send several portraits for a war, or several maps for a person.
   · Adapt to the question type: a person → portraits, their places, their artifacts, their key events; a war → maps, battles, troop movements, sites, aftermath; daily life → homes, dress, food, markets, tools; a civilization → territory, architecture, people, economy, technology, culture.
   · Prefer material that actually exists in archives: named paintings, engravings, period maps, manuscripts, mosaics, sculptures, archival photographs. Era-appropriate: Mughal miniatures, illuminated manuscripts, Roman mosaics, 19th-century engravings, WWII archival photography.
-  · Simple question → 3–4 beats; normal → 4–6; complex → 6–8. Never pad with weak or generic beats.
+  · Simple question → 0–3 beats; normal → 3–5; complex → 4–7. Omit visuals when they would be decorative rather than explanatory. Never pad with weak or generic beats.
 - Output valid JSON, no comments, no trailing commas, nothing after [[/CONTEXT]].`;
 
 type JourneyRow = { kind: string; ref_id: string | null };
@@ -275,6 +315,10 @@ function journeyBrief(rows: JourneyRow[], subjectHint?: string): string {
   return `
 THE READER'S JOURNEY SO FAR (already explored — build on it, do not re-explain from zero; reference these connections where they are real):
 ${names.join(", ")}${subjectHint ? `\nThey have previously explored "${subjectHint}" — this time deliberately open a different door.` : ""}`;
+}
+
+function withoutContextEnvelope(content: string): string {
+  return content.replace(/\[\[CONTEXT\]\][\s\S]*?\[\[\/CONTEXT\]\]/gi, "").trim();
 }
 
 export const sendChat = createServerFn({ method: "POST" })
@@ -295,7 +339,7 @@ export const sendChat = createServerFn({ method: "POST" })
       threadId = t.id;
     }
 
-    // Load history
+    // Load enough recent context to understand a follow-up without burying the new question.
     const { data: history } = await supabase
       .from("chat_messages")
       .select("role, content")
@@ -310,6 +354,7 @@ export const sendChat = createServerFn({ method: "POST" })
     const { data: journey } = await supabase
       .from("usage_events")
       .select("kind, ref_id, meta, created_at")
+      .eq("user_id", userId)
       .eq("kind", "discovery")
       .order("created_at", { ascending: false })
       .limit(120);
@@ -324,18 +369,21 @@ export const sendChat = createServerFn({ method: "POST" })
       return b.size > 0 && overlap / b.size > 0.5;
     });
 
-    const lens = LENSES[(askedBefore.length + (history?.length ?? 0)) % LENSES.length]!;
+    const plan = planQuestion(data.message, data.mode);
 
     const sys = `${chatSystem(data.mode, data.subject)}
 ${ANSWER_CONTRACT}
+${answerPlanBrief(data.message, plan)}
 ${journeyBrief((journey ?? []) as JourneyRow[], askedBefore.length ? data.message.slice(0, 60) : undefined)}
 
-PERSPECTIVE FOR THIS ANSWER: **${lens.id}** — ${lens.brief}
-${askedBefore.length ? `This reader has covered similar ground ${askedBefore.length} time(s) already. Keep every fact consistent with what is known, but genuinely change the angle, the episodes chosen and the emphasis. Do not restate a previous framing.` : ""}`;
+${askedBefore.length ? `This reader has asked a substantially similar question ${askedBefore.length} time(s). Keep the facts consistent, but address the new wording and requested scope directly; do not manufacture a new angle if it would make the answer less useful.` : ""}`;
 
     const messages = [
       { role: "system", content: sys },
-      ...(history ?? []).map((m) => ({ role: m.role, content: m.content })),
+      ...(history ?? []).slice(-12).map((m) => ({
+        role: m.role,
+        content: m.role === "assistant" ? withoutContextEnvelope(m.content) : m.content,
+      })),
       { role: "user", content: data.message },
     ];
 
@@ -359,7 +407,7 @@ ${askedBefore.length ? `This reader has covered similar ground ${askedBefore.len
       /* journey tracking is best-effort */
     }
 
-    return { threadId, reply, lens: lens.id };
+    return { threadId, reply, lens: plan.type };
   });
 
 
