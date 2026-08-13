@@ -37,7 +37,13 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { full_name: name }, emailRedirectTo: `${window.location.origin}/simulate` },
+          options: {
+            data: { full_name: name },
+            emailRedirectTo:
+              (import.meta.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
+                import.meta.env.VITE_DEV_SUPABASE_REDIRECT_URL) ??
+              `${window.location.origin}/auth/callback`,
+          },
         });
         if (error) throw error;
         toast.success("Account created");
@@ -47,7 +53,15 @@ function AuthPage() {
         toast.success("Welcome back");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Authentication failed");
+      const message = err instanceof Error ? err.message.toLowerCase() : "";
+      const userMessage = message.includes("invalid login credentials")
+        ? "Invalid email or password"
+        : message.includes("email not confirmed")
+          ? "Please confirm your email before signing in"
+          : message.includes("password") || message.includes("rate limit")
+            ? (err instanceof Error ? err.message : "Authentication failed")
+            : "Authentication failed. Please try again.";
+      toast.error(userMessage);
     } finally {
       setBusy(false);
     }
@@ -55,7 +69,12 @@ function AuthPage() {
 
   async function google() {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri:
+        (import.meta.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
+                import.meta.env.VITE_DEV_SUPABASE_REDIRECT_URL) ??
+        `${window.location.origin}/auth/callback`,
+    });
     if (result.error) {
       toast.error(result.error.message ?? "Google sign in failed");
       setBusy(false);

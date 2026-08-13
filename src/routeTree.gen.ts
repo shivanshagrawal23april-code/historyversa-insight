@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as CivilizationsSlugRouteImport } from './routes/civilizations.$slug'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as AuthenticatedTimelineRouteImport } from './routes/_authenticated.timeline'
 import { Route as AuthenticatedSimulateRouteImport } from './routes/_authenticated.simulate'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated.projects'
@@ -51,6 +52,11 @@ const CivilizationsSlugRoute = CivilizationsSlugRouteImport.update({
   id: '/civilizations/$slug',
   path: '/civilizations/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const AuthenticatedTimelineRoute = AuthenticatedTimelineRouteImport.update({
   id: '/timeline',
@@ -122,7 +128,7 @@ const AuthenticatedWorkspaceProjectIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/atlas': typeof AuthenticatedAtlasRoute
   '/civilizations': typeof AuthenticatedCivilizationsRoute
   '/debate': typeof AuthenticatedDebateRoute
@@ -135,13 +141,14 @@ export interface FileRoutesByFullPath {
   '/projects': typeof AuthenticatedProjectsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/civilizations/$slug': typeof CivilizationsSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/atlas': typeof AuthenticatedAtlasRoute
   '/civilizations': typeof AuthenticatedCivilizationsRoute
   '/debate': typeof AuthenticatedDebateRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/projects': typeof AuthenticatedProjectsRoute
   '/simulate': typeof AuthenticatedSimulateRoute
   '/timeline': typeof AuthenticatedTimelineRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/civilizations/$slug': typeof CivilizationsSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
@@ -162,7 +170,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/_authenticated/atlas': typeof AuthenticatedAtlasRoute
   '/_authenticated/civilizations': typeof AuthenticatedCivilizationsRoute
   '/_authenticated/debate': typeof AuthenticatedDebateRoute
@@ -175,6 +183,7 @@ export interface FileRoutesById {
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/simulate': typeof AuthenticatedSimulateRoute
   '/_authenticated/timeline': typeof AuthenticatedTimelineRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/civilizations/$slug': typeof CivilizationsSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/_authenticated/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/simulate'
     | '/timeline'
+    | '/auth/callback'
     | '/civilizations/$slug'
     | '/r/$slug'
     | '/workspace/$projectId'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/simulate'
     | '/timeline'
+    | '/auth/callback'
     | '/civilizations/$slug'
     | '/r/$slug'
     | '/workspace/$projectId'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects'
     | '/_authenticated/simulate'
     | '/_authenticated/timeline'
+    | '/auth/callback'
     | '/civilizations/$slug'
     | '/r/$slug'
     | '/_authenticated/workspace/$projectId'
@@ -243,7 +255,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
-  AuthRoute: typeof AuthRoute
+  AuthRoute: typeof AuthRouteWithChildren
   CivilizationsSlugRoute: typeof CivilizationsSlugRoute
   RSlugRoute: typeof RSlugRoute
 }
@@ -284,6 +296,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/civilizations/$slug'
       preLoaderRoute: typeof CivilizationsSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/_authenticated/timeline': {
       id: '/_authenticated/timeline'
@@ -415,10 +434,20 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface AuthRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
-  AuthRoute: AuthRoute,
+  AuthRoute: AuthRouteWithChildren,
   CivilizationsSlugRoute: CivilizationsSlugRoute,
   RSlugRoute: RSlugRoute,
 }
