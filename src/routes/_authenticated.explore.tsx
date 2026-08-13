@@ -22,6 +22,14 @@ const OPENING_INQUIRIES = [
   "How did the Mongols conquer so fast?",
 ];
 
+const EXPLORER_LENSES = [
+  { id: "reality", label: "Reality", note: "What happened — grounded in evidence", placeholder: "Ask what happened, why it happened, or who shaped it…" },
+  { id: "debate", label: "Debate", note: "Where historians disagree", placeholder: "Put a historical claim or controversy to the evidence…" },
+  { id: "what-if", label: "What if?", note: "Explore a constrained alternate path", placeholder: "Change one real turning point in history…" },
+] as const;
+
+type ExplorerLens = (typeof EXPLORER_LENSES)[number]["id"];
+
 
 export const Route = createFileRoute("/_authenticated/explore")({
   head: () => ({ meta: [{ title: "Historical Explorer — HistoryVerse" }] }),
@@ -43,6 +51,7 @@ export function ChatInterface({
   const [subject, setSubject] = useState(initialSubject);
 
   const [input, setInput] = useState("");
+  const [lens, setLens] = useState<ExplorerLens>("reality");
   const qc = useQueryClient();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +69,7 @@ export function ChatInterface({
   });
 
   const send = useMutation({
-    mutationFn: (msg: string) => sendFn({ data: { threadId, mode, subject: subject || undefined, message: msg } }),
+    mutationFn: (msg: string) => sendFn({ data: { threadId, mode, experience: mode === "explorer" ? lens : undefined, subject: subject || undefined, message: msg } }),
     onSuccess: (res) => {
       setThreadId(res.threadId);
       qc.invalidateQueries({ queryKey: ["threads", mode] });
@@ -86,6 +95,9 @@ export function ChatInterface({
     setInput("");
     send.mutate(msg);
   }
+
+  const activeLens = EXPLORER_LENSES.find((item) => item.id === lens)!;
+  const inputPlaceholder = mode === "explorer" ? activeLens.placeholder : subtitlePlaceholder;
 
 
   return (
@@ -177,9 +189,17 @@ export function ChatInterface({
               ) : (
                 <>
                   {mode === "explorer" && (
-                    <div className="mt-8 w-full max-w-xl">
-                      <FollowUps items={OPENING_INQUIRIES} onAsk={ask} />
-                    </div>
+                    <>
+                      <div className="mt-8 w-full max-w-xl">
+                        <LensPicker
+                          value={lens}
+                          onChange={(next) => { setLens(next); setThreadId(null); }}
+                        />
+                      </div>
+                      <div className="mt-5 w-full max-w-xl">
+                        <FollowUps items={OPENING_INQUIRIES} onAsk={ask} />
+                      </div>
+                    </>
                   )}
                   <div className="mt-8 flex flex-wrap justify-center gap-3">
                     <ArchivalStamp rotate={-3}>Evidence-graded</ArchivalStamp>
@@ -258,13 +278,22 @@ export function ChatInterface({
 
         <form onSubmit={submit} className="border-t border-ink/15 bg-parchment/90 backdrop-blur p-5">
           <div className="max-w-3xl mx-auto">
+            {mode === "explorer" && (
+              <div className="mb-3">
+                <LensPicker
+                  value={lens}
+                  onChange={(next) => { setLens(next); setThreadId(null); }}
+                  compact
+                />
+              </div>
+            )}
             <div className="flex items-end gap-3 border border-ink/25 focus-within:border-bronze bg-parchment px-4 py-3">
               <span className="font-mono text-[10px] uppercase tracking-widest text-bronze-deep pb-1.5">Ask ›</span>
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(e); } }}
-                placeholder={subtitlePlaceholder}
+                placeholder={inputPlaceholder}
                 rows={2}
                 className="flex-1 resize-none bg-transparent text-[15px] font-serif italic text-ink-2 focus:outline-none placeholder:text-ink-muted/60"
               />
@@ -282,4 +311,33 @@ export function ChatInterface({
     </AskProvider>
   );
 
+}
+
+function LensPicker({
+  value,
+  onChange,
+  compact = false,
+}: {
+  value: ExplorerLens;
+  onChange: (lens: ExplorerLens) => void;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`grid grid-cols-3 border border-ink/20 bg-parchment ${compact ? "" : "max-w-xl"}`}>
+      {EXPLORER_LENSES.map((item) => {
+        const active = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onChange(item.id)}
+            className={`px-3 py-3 text-left transition border-r last:border-r-0 border-ink/15 ${active ? "bg-ink text-parchment" : "hover:bg-parchment-3/60 text-ink-soft"}`}
+          >
+            <span className={`block font-mono text-[10px] uppercase tracking-widest ${active ? "text-bronze" : "text-bronze-deep"}`}>{item.label}</span>
+            {!compact && <span className={`mt-1 block font-serif italic text-xs leading-snug ${active ? "text-parchment/75" : "text-ink-muted"}`}>{item.note}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
