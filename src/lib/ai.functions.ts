@@ -160,6 +160,7 @@ export const deleteScenario = createServerFn({ method: "POST" })
 const ChatInput = z.object({
   threadId: z.string().uuid().nullable().optional(),
   mode: z.enum(["explorer", "figure", "debate"]),
+  experience: z.enum(["reality", "debate", "what-if"]).optional(),
   subject: z.string().max(200).optional(),
   message: z.string().min(1).max(4000),
 });
@@ -195,7 +196,7 @@ type QuestionPlan = {
   instructions: string;
 };
 
-function planQuestion(message: string, mode: "explorer" | "figure" | "debate"): QuestionPlan {
+function planQuestion(message: string, mode: "explorer" | "figure" | "debate", experience?: "reality" | "debate" | "what-if"): QuestionPlan {
   const text = message.trim();
   const lower = text.toLowerCase();
   const language = /[\u0900-\u097F]/.test(text) ? "Hindi" : "English";
@@ -210,6 +211,14 @@ function planQuestion(message: string, mode: "explorer" | "figure" | "debate"): 
   if (mode === "debate") return {
     type: "debate", language, depth,
     instructions: "Frame the exact proposition fairly, then compare the strongest evidence for each real historical interpretation. State which conclusion the evidence supports and why.",
+  };
+  if (experience === "debate") return {
+    type: "debate", language, depth,
+    instructions: "Frame the exact proposition fairly, then compare the strongest evidence for each real historical interpretation. State which conclusion the evidence supports and why.",
+  };
+  if (experience === "what-if") return {
+    type: "counterfactual", language, depth,
+    instructions: "State the historical baseline, make the minimum necessary assumptions, then trace the most plausible consequences. Separate supported history from counterfactual inference and give confidence levels.",
   };
   if (/\b(compare|comparison|difference|different|versus|vs\.?|better than|similarities)\b/.test(lower)) return {
     type: "comparison", language, depth,
@@ -369,13 +378,14 @@ export const sendChat = createServerFn({ method: "POST" })
       return b.size > 0 && overlap / b.size > 0.5;
     });
 
-    const plan = planQuestion(data.message, data.mode);
+    const plan = planQuestion(data.message, data.mode, data.experience);
 
     const sys = `${chatSystem(data.mode, data.subject)}
 ${ANSWER_CONTRACT}
 ${answerPlanBrief(data.message, plan)}
 ${journeyBrief((journey ?? []) as JourneyRow[], askedBefore.length ? data.message.slice(0, 60) : undefined)}
 
+${data.mode === "explorer" ? `EXPERIENCE LENS: ${data.experience ?? "reality"}. Reality = evidence-backed record; Debate = named scholarly interpretations; What If = clearly labelled, historically constrained counterfactual analysis. Never blur these categories.` : ""}
 ${askedBefore.length ? `This reader has asked a substantially similar question ${askedBefore.length} time(s). Keep the facts consistent, but address the new wording and requested scope directly; do not manufacture a new angle if it would make the answer less useful.` : ""}`;
 
     const messages = [
