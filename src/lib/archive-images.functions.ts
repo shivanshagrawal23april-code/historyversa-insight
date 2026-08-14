@@ -31,12 +31,23 @@ export const curateVisuals = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<CuratedImage[]> => {
     const { supabase, userId } = context;
     const { searchCommons } = await import("@/lib/archive-images.server");
-    // The cache is optional. The visual exhibit must still work if this\n    // deployment deliberately has no service-role key.\n    const hasCacheAdmin = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    // The cache is optional. The visual exhibit must still work if this
+    // deployment deliberately has no service-role key.
+    const hasCacheAdmin = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
     const queries = [...new Set(data.beats.map((b) => b.query.trim().toLowerCase()))];
 
     // ---- cache read
-    let cached: Array<{ cache_key: string; results: unknown; created_at: string }> = [];\n    if (hasCacheAdmin) {\n      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");\n      const response = await supabaseAdmin\n        .from("image_search_cache")\n        .select("cache_key, results, created_at")\n        .in("cache_key", queries);\n      if (response.error) console.error("[archive-cache] read failed", response.error);\n      cached = response.data ?? [];\n    }
+    let cached: Array<{ cache_key: string; results: unknown; created_at: string }> = [];
+    if (hasCacheAdmin) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const response = await supabaseAdmin
+        .from("image_search_cache")
+        .select("cache_key, results, created_at")
+        .in("cache_key", queries);
+      if (response.error) console.error("[archive-cache] read failed", response.error);
+      cached = response.data ?? [];
+    }
 
     const pools = new Map<string, ArchiveImage[]>();
     const fresh = new Set<string>();
@@ -53,7 +64,16 @@ export const curateVisuals = createServerFn({ method: "POST" })
     );
     for (const { q, images } of retrieved) pools.set(q, images);
 
-    if (retrieved.length && hasCacheAdmin) {\n      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");\n      const { error } = await supabaseAdmin\n        .from("image_search_cache")\n        .upsert(\n          retrieved.map(({ q, images }) => ({ cache_key: q, results: images as never, created_at: new Date().toISOString() })),\n          { onConflict: "cache_key" },\n        );\n      if (error) console.error("[archive-cache] write failed", error);\n    }
+    if (retrieved.length && hasCacheAdmin) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("image_search_cache")
+        .upsert(
+          retrieved.map(({ q, images }) => ({ cache_key: q, results: images as never, created_at: new Date().toISOString() })),
+          { onConflict: "cache_key" },
+        );
+      if (error) console.error("[archive-cache] write failed", error);
+    }
 
     // ---- what has this reader seen recently?
     const { data: seen } = await supabase
