@@ -12,7 +12,7 @@ export const Route = createFileRoute("/civilizations/$slug")({
   head: ({ params, loaderData }) => {
     const name = loaderData?.exhibit.name ?? "Civilization";
     const desc = `${name}, ${loaderData?.exhibit.span ?? ""} — origins, government, economy, culture, decline and legacy, with key figures and a chronology.`;
-    const url = `https://chronos-nexus-suite.lovable.app/civilizations/${params.slug}`;
+    const url = `https://historyversa-insight.vercel.app/civilizations/${params.slug}`;
     return {
       meta: [
         { title: `${name} — HistoryVersa Exhibition` },
