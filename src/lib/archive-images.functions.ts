@@ -27,7 +27,7 @@ const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
  */
 export const curateVisuals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => Input.parse(d))
+  .validator((d) => Input.parse(d))
   .handler(async ({ data, context }): Promise<CuratedImage[]> => {
     const { supabase, userId } = context;
     const { searchCommons } = await import("@/lib/archive-images.server");
