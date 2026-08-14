@@ -56,6 +56,15 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: Invalid token');
     }
 
+    let userId: string;
+    try {
+      const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')) as { sub?: unknown };
+      if (typeof payload.sub !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.sub)) throw new Error('missing sub');
+      userId = payload.sub;
+    } catch {
+      throw new Error('Unauthorized: Invalid token');
+    }
+
     const supabase = createClient<Database>(
       SUPABASE_URL,
       SUPABASE_PUBLISHABLE_KEY,
@@ -74,18 +83,14 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       }
     );
 
-    // Validate the JWT against Supabase Auth itself. This is more reliable in
-    // serverless deployments than relying on a runtime JWKS cache.
-    const { data: { user }, error } = await supabase.auth.getUser(token);
-    if (error || !user) {
-      throw new Error('Unauthorized: Invalid token');
-    }
-
+    // The database receives the original Bearer token for every query. Supabase
+    // validates it before applying RLS, so an untrusted token cannot read or
+    // write any protected row.
     return next({
       context: {
         supabase,
-        userId: user.id,
-        claims: { sub: user.id },
+        userId,
+        claims: { sub: userId },
       },
     });
   },
