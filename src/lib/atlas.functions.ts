@@ -121,7 +121,7 @@ export const getAtlas = createServerFn({ method: "GET" })
 
 export const createEntity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({
+  .validator((d) => z.object({
     name: z.string().min(1).max(200),
     kind: z.enum(["person", "polity", "place", "event", "idea", "artifact"]),
     era: z.string().max(80).optional(),
@@ -150,7 +150,7 @@ export const createEntity = createServerFn({ method: "POST" })
 
 export const linkEntities = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({
+  .validator((d) => z.object({
     source_id: z.string().uuid(), target_id: z.string().uuid(),
     relation: z.string().min(1).max(80), weight: z.number().min(0).max(1).default(0.5),
   }).parse(d))
