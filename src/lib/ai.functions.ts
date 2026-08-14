@@ -2,37 +2,56 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
-const MODEL = "google/gemini-3-flash-preview";
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL = "gemini-3-flash-preview";
+const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 
-const SYSTEM_BASE = `You are the HistoryVerse AI historian: a rigorous, evidence-first analyst trained in political history, economic history, military history, historiography, and social science.
+type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
-Your rules:
-- Distinguish clearly between (a) established historical fact, (b) scholarly interpretation, (c) model-based projection, and (d) speculation. Label each in-line.
-- Cite named sources whenever possible: authors, works, approximate dates, archives, universities. When a specific source cannot be given, state that instead of inventing one.
-- Never fabricate specific quotes, exact dates, or attributions.
-- When historians disagree, present competing interpretations side-by-side.
-- Use structured markdown with headings, bullet lists, and tables where useful.
-- Be intellectually honest. Hedge uncertainty. Name the key variables that would change your answer.`;
+async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
 
-async function callLovableAi(messages: Array<{ role: string; content: string }>, opts?: { json?: boolean }) {
-  const key = process.env.LOVABLE_API_KEY;
-  if (!key) throw new Error("LOVABLE_API_KEY missing");
-  const body: Record<string, unknown> = { model: MODEL, messages };
-  if (opts?.json) body.response_format = { type: "json_object" };
-  const res = await fetch(GATEWAY, {
+  const systemText = messages
+    .filter((message) => message.role === "system")
+    .map((message) => message.content)
+    .join("\n\n");
+
+  const contents = messages
+    .filter((message) => message.role !== "system")
+    .map((message) => ({
+      role: message.role === "assistant" ? "model" : "user",
+      parts: [{ text: message.content }],
+    }));
+
+  const response = await fetch(`${GEMINI_API}/${MODEL}:generateContent`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-    body: JSON.stringify(body),
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": key,
+    },
+    body: JSON.stringify({
+      ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+      contents,
+      generationConfig: {
+        temperature: 0.35,
+        responseMimeType: opts?.json ? "application/json" : "text/plain",
+      },
+    }),
   });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    if (res.status === 429) throw new Error("The archive is busy — please retry in a moment (rate limit).");
-    if (res.status === 402) throw new Error("AI credits exhausted for this workspace. Please add credits.");
-    throw new Error(`AI gateway error ${res.status}: ${text.slice(0, 200)}`);
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    if (response.status === 429) throw new Error("The archive is busy — please retry in a moment (rate limit).");
+    if (response.status === 401 || response.status === 403) throw new Error("HistoryVerse AI is not configured correctly. Check the server-side Gemini API key.");
+    throw new Error(`Gemini API error ${response.status}: ${detail.slice(0, 200)}`);
   }
-  const data = await res.json();
-  return String(data?.choices?.[0]?.message?.content ?? "");
+
+  const payload = await response.json() as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+  if (!text) throw new Error("The archive received an empty response. Please retry.");
+  return text;
 }
 
 // ============ ALTERNATE HISTORY SIMULATOR ============
@@ -99,7 +118,7 @@ Run the full simulation. Return only the JSON object.`;
     if (insErr) throw insErr;
 
     try {
-      const text = await callLovableAi([
+      const text = await callGemini([
         { role: "system", content: sys },
         { role: "user", content: user },
       ], { json: true });
@@ -397,7 +416,7 @@ ${askedBefore.length ? `This reader has asked a substantially similar question $
       { role: "user", content: data.message },
     ];
 
-    const reply = await callLovableAi(messages);
+    const reply = await callGemini(messages);
 
     await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "assistant", content: reply });
     await supabase.from("chat_threads").update({ updated_at: new Date().toISOString() }).eq("id", threadId);
