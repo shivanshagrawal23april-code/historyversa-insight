@@ -52,11 +52,7 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     }
 
     const token = authHeader.replace('Bearer ', '');
-    if (!token) {
-      throw new Error('Unauthorized: No token provided');
-    }
-
-    if (token.split('.').length !== 3) {
+    if (!token || token.split('.').length !== 3) {
       throw new Error('Unauthorized: Invalid token');
     }
 
@@ -78,20 +74,18 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       }
     );
 
-    const { data, error } = await supabase.auth.getClaims(token);
-    if (error || !data?.claims) {
+    // Validate the JWT against Supabase Auth itself. This is more reliable in
+    // serverless deployments than relying on a runtime JWKS cache.
+    const { data: { user }, error } = await supabase.auth.getUser(token);
+    if (error || !user) {
       throw new Error('Unauthorized: Invalid token');
-    }
-
-    if (!data.claims.sub) {
-      throw new Error('Unauthorized: No user ID found in token');
     }
 
     return next({
       context: {
         supabase,
-        userId: data.claims.sub,
-        claims: data.claims,
+        userId: user.id,
+        claims: { sub: user.id },
       },
     });
   },
