@@ -214,7 +214,7 @@ type QuestionPlan = {
   instructions: string;
 };
 
-function planQuestion(message: string, mode: "explorer" | "figure" | "debate", experience?: "reality" | "debate" | "what-if"): QuestionPlan {
+function planQuestion(message: string, mode: "explorer" | "figure" | "debate", experience?: "reality" | "debate" | "what-if", answerDepth?: "quick" | "deep"): QuestionPlan {
   const text = message.trim();
   const lower = text.toLowerCase();
   const language = /[\u0900-\u097F]/.test(text) ? "Hindi" : "English";
@@ -317,14 +317,14 @@ The JSON shape (include a key ONLY when it genuinely helps explain THIS answer �
   "connections": [{ "name": "Parthian Empire", "why": "how it connects" }],
   "discovered": [{ "name": "Roman Empire", "kind": "civilization" }],
   "next": [{ "label": "The Crisis of the Third Century", "question": "What broke the Roman Empire in the third century?" }],
-  "visuals": [{ "concept": "Augustus of Prima Porta", "category": "sculpture", "era": "1st century BCE", "query": "Augustus of Prima Porta statue", "role": "context", "caption": "The image Augustus wanted Rome to see." }]
+  "visuals": [{ "concept": "Augustus of Prima Porta", "category": "sculpture", "era": "1st century BCE", "query": "Augustus of Prima Porta statue", "role": "context", "caption": "The image Augustus wanted Rome to see." }],\n  "sources": [{ "title": "Exact source title", "url": "https://example.org/exact-page", "publisher": "Institution or publisher", "kind": "primary|archive|museum|book|paper|dataset|reference", "supports": "The specific claim this source supports" }],\n  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed, disputed, or projected", "confidence": "high|medium|low" }]
 }
 Envelope rules:
 - timeline: 5–10 entries, chronological, real dates, ONLY when a sequence explains the topic. Omit for conceptual/definitional questions.
 - map: 3–8 real places with accurate decimal coordinates, ONLY when geography matters. Omit otherwise. Never invent coordinates you are unsure of.
 - discovered: every civilization, dynasty, period, person, event, battle, place or technology this answer taught. kind ∈ civilization|dynasty|period|person|event|battle|place|technology|idea.
 - next: 2–4 genuinely related next explorations grounded in real historical relationships, each with a full question. Omit when no useful next step exists.
-- visuals: THE VISUAL PLAN for this exact question — 3–8 beats, one per distinct visual concept that genuinely helps explain it. Requirements:
+- sources: 3–8 direct, real URLs, each tied to one claim. Never use a search-results URL, generic homepage, or invented link.\n- assumptions: include every material assumption, uncertainty, disputed interpretation, and counterfactual leap; omit only when none exists.\n- visuals: THE VISUAL PLAN for this exact question — 4–8 beats for a normal/deep question, 2–4 for a simple question, one per distinct visual concept that genuinely helps explain it. Requirements:
   · Each beat: "concept" (the specific subject), "category" ∈ portrait|map|battle|architecture|artifact|manuscript|sculpture|painting|daily-life|landscape|aftermath|technology, "era" (period of the material), "query" (a precise Wikimedia Commons search phrase naming the artwork, map, place or event — not a vague topic), "role" ∈ context|event|development|consequence, "caption" (one line: what it shows and why it matters).
   · Order the beats as a story: context → event → development → consequence.
   · Never repeat a category unless the topic truly demands it. Do not send several portraits for a war, or several maps for a person.
@@ -396,7 +396,7 @@ export const sendChat = createServerFn({ method: "POST" })
       return b.size > 0 && overlap / b.size > 0.5;
     });
 
-    const plan = planQuestion(data.message, data.mode, data.experience);
+    const plan = planQuestion(data.message, data.mode, data.experience, data.answerDepth);
 
     const sys = `${chatSystem(data.mode, data.subject)}
 ${ANSWER_CONTRACT}
