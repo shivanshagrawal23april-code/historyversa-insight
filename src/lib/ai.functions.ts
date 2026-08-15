@@ -108,7 +108,8 @@ You are running the ALTERNATE HISTORY SIMULATOR. Respond ONLY with valid JSON ma
   "counter_scenarios": ["A shorter alt-outcome if a key assumption fails", "Another"],
   "overall_confidence": "high|medium|low",
   "overall_probability_of_this_path": "e.g. ~15% — this is one of several plausible outcomes",
-  "sources": [{ "kind": "book|paper|primary|archive|museum|dataset", "title": "Exact source title", "url": "https://exact-source-page", "publisher": "Institution or publisher", "supports": "The exact claim this source informs" }],\n  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed or disputed", "confidence": "high|medium|low" }],
+  "sources": [{ "kind": "book|paper|primary|archive|museum|dataset", "title": "Exact source title", "url": "https://exact-source-page", "publisher": "Institution or publisher", "supports": "The exact claim this source informs" }],
+  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed or disputed", "confidence": "high|medium|low" }],
   "visuals": [{ "concept": "specific real subject to illustrate", "category": "portrait|map|battle|architecture|artifact|manuscript|sculpture|painting|daily-life|landscape|aftermath|technology", "era": "period of the material", "query": "precise Wikimedia Commons search phrase", "role": "context|event|development|consequence", "caption": "one line: what it shows and why it matters" }]
 }
 
