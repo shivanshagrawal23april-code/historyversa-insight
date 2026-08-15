@@ -3,25 +3,13 @@ import { getRequest } from '@tanstack/react-start/server'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from './types'
 
-const FALLBACK_SUPABASE_URL = 'https://qfmmbzzvucvewpcmgesv.supabase.co';
-const FALLBACK_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JxN68LMClMPLJcU9yaZyIw_upKKPJJ2';
+// Pitch mode is deliberately pinned to the verified production project. Do not allow
+// stale Vercel SUPABASE_URL / key variables to route requests to older inactive projects.
+const SUPABASE_URL = 'https://qfmmbzzvucvewpcmgesv.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JxN68LMClMPLJcU9yaZyIw_upKKPJJ2';
 const PITCH_DEMO_USER_ID = '875c7a01-12f5-4d74-a9e5-de1d7ca9d6c0';
 
-function isNewSupabaseApiKey(value: string): boolean {
-  return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
-}
-
-function isUsablePublishableKey(value: string | undefined): value is string {
-  const key = value?.trim() ?? '';
-  return key.startsWith('sb_publishable_') || key.startsWith('eyJ');
-}
-
-function resolvePublishableKey(...candidates: Array<string | undefined>): string {
-  const configured = candidates.find(isUsablePublishableKey)?.trim();
-  return configured || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
-}
-
-function createSupabaseFetch(supabaseKey: string, userAccessToken?: string): typeof fetch {
+function createSupabaseFetch(userAccessToken?: string): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
@@ -33,18 +21,19 @@ function createSupabaseFetch(supabaseKey: string, userAccessToken?: string): typ
 
     if (userAccessToken) {
       headers.set('Authorization', `Bearer ${userAccessToken}`);
-    } else if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
+    } else if (headers.get('Authorization') === `Bearer ${SUPABASE_PUBLISHABLE_KEY}`) {
       headers.delete('Authorization');
     }
 
-    headers.set('apikey', supabaseKey);
+    headers.set('apikey', SUPABASE_PUBLISHABLE_KEY);
     return fetch(input, { ...init, headers });
   };
 }
 
-function createServerClient(supabaseUrl: string, supabaseKey: string, token?: string) {
-  return createClient<Database>(supabaseUrl, supabaseKey, {
-    global: { fetch: createSupabaseFetch(supabaseKey, token) },
+function createServerClient(token?: string) {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    db: { schema: 'public' },
+    global: { fetch: createSupabaseFetch(token) },
     ...(token ? { accessToken: async () => token } : {}),
     auth: {
       storage: undefined,
@@ -54,56 +43,53 @@ function createServerClient(supabaseUrl: string, supabaseKey: string, token?: st
   });
 }
 
+/**
+ * The historical name is retained because existing AI functions already import it.
+ * During the pitch this means: "is this a database/persistence problem that must NOT
+ * block the AI answer?". Any PostgREST schema/JWT/table-cache failure is recoverable
+ * for Q&A; the answer proceeds statelessly and persistence is simply skipped.
+ */
 export function isPostgrestJwtVerificationError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
   return error.code === 'PGRST301'
-    || /no suitable key|wrong key type|jwt cryptographic operation failed|provided jwt couldn't be decoded/i.test(error.message ?? '');
+    || error.code === 'PGRST002'
+    || error.code === 'PGRST200'
+    || error.code === 'PGRST202'
+    || error.code === '42P01'
+    || error.code === '42501'
+    || /no suitable key|wrong key type|jwt cryptographic operation failed|provided jwt couldn't be decoded|schema cache|could not find the table|relation .* does not exist|permission denied/i.test(error.message ?? '');
 }
 
+export const isRecoverablePitchDatabaseError = isPostgrestJwtVerificationError;
+
 /**
- * Temporary pitch-mode middleware.
+ * Temporary Monday pitch-mode middleware.
  *
- * - If a real Supabase Bearer session exists, preserve the verified authenticated path.
- * - If no session exists, enter a tightly-scoped anonymous demo lane. RLS policies limit
- *   anonymous CRUD to the single PITCH_DEMO_USER_ID workspace created for the pitch.
- *
- * This keeps existing server functions unchanged while removing the login wall for the demo.
+ * Every server function is forced onto the known HistoryVerse Production project and
+ * the public schema. A valid real user session is preserved; otherwise requests use the
+ * RLS-restricted demo workspace. Invalid/stale browser tokens fall back to demo mode
+ * instead of blocking the product.
  */
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
-    const SUPABASE_URL = process.env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
-    const SUPABASE_PUBLISHABLE_KEY = resolvePublishableKey(
-      process.env.SUPABASE_PUBLISHABLE_KEY,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    );
-
     const request = getRequest();
     const authHeader = request?.headers?.get('authorization') ?? null;
 
-    // Pitch mode: no browser login required. The anon role is restricted by RLS to
-    // the dedicated demo workspace; no service-role or private key is exposed.
+    const enterDemo = () => next({
+      context: {
+        supabase: createServerClient(),
+        userId: PITCH_DEMO_USER_ID,
+        claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
+      },
+    });
+
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      return next({
-        context: {
-          supabase,
-          userId: PITCH_DEMO_USER_ID,
-          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
-        },
-      });
+      return enterDemo();
     }
 
     const token = authHeader.replace('Bearer ', '');
     if (!token || token.split('.').length !== 3) {
-      // A malformed stale browser token should not break the pitch. Fall back to demo mode.
-      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      return next({
-        context: {
-          supabase,
-          userId: PITCH_DEMO_USER_ID,
-          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
-        },
-      });
+      return enterDemo();
     }
 
     let userId: string;
@@ -112,43 +98,32 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       if (typeof payload.sub !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.sub)) throw new Error('missing sub');
       userId = payload.sub;
     } catch {
-      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      return next({
-        context: {
-          supabase,
-          userId: PITCH_DEMO_USER_ID,
-          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
-        },
-      });
+      return enterDemo();
     }
 
-    const verificationResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      method: 'GET',
-      headers: {
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    const verified = verificationResponse.ok
-      ? await verificationResponse.json() as { id?: unknown }
-      : null;
-
-    // During pitch mode a stale/invalid authenticated session must never block the app.
-    if (!verified || typeof verified.id !== 'string' || verified.id !== userId) {
-      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-      return next({
-        context: {
-          supabase,
-          userId: PITCH_DEMO_USER_ID,
-          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
+    try {
+      const verificationResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        method: 'GET',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`,
         },
       });
+      const verified = verificationResponse.ok
+        ? await verificationResponse.json() as { id?: unknown }
+        : null;
+
+      if (!verified || typeof verified.id !== 'string' || verified.id !== userId) {
+        return enterDemo();
+      }
+    } catch {
+      // A temporary Auth/network problem must not break the Monday demo.
+      return enterDemo();
     }
 
-    const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, token);
     return next({
       context: {
-        supabase,
+        supabase: createServerClient(token),
         userId,
         claims: { sub: userId },
       },
