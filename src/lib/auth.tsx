@@ -20,8 +20,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setLoading(false);
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    supabase.auth.getSession().then(async ({ data }) => {
+      let nextSession = data.session;
+      if (nextSession) {
+        const { error } = await supabase.auth.getUser(nextSession.access_token);
+        if (error && /no suitable key|wrong key type|invalid jwt/i.test(error.message)) {
+          // A Supabase project key rotation can leave an old browser JWT cached.
+          // Drop only the local auth session so the next visit starts cleanly.
+          await supabase.auth.signOut({ scope: "local" });
+          nextSession = null;
+        }
+      }
+      setSession(nextSession);
       setLoading(false);
     });
     return () => { sub.subscription.unsubscribe(); };
