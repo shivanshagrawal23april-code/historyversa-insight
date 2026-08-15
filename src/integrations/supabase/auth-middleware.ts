@@ -10,6 +10,18 @@ function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
 }
 
+function isUsablePublishableKey(value: string | undefined): value is string {
+  const key = value?.trim() ?? '';
+  // Accept Supabase's publishable key format and the legacy anon JWT format.
+  // Never let a secret/service-role key or an accidental Gemini key reach the browser client.
+  return key.startsWith('sb_publishable_') || key.startsWith('eyJ');
+}
+
+function resolvePublishableKey(...candidates: Array<string | undefined>): string {
+  const configured = candidates.find(isUsablePublishableKey)?.trim();
+  return configured || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
+}
+
 function createSupabaseFetch(supabaseKey: string): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
@@ -32,8 +44,10 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
     const SUPABASE_URL = process.env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
-    const SUPABASE_PUBLISHABLE_KEY =
-      process.env.SUPABASE_PUBLISHABLE_KEY || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
+    const SUPABASE_PUBLISHABLE_KEY = resolvePublishableKey(
+      process.env.SUPABASE_PUBLISHABLE_KEY,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    );
 
     const request = getRequest();
 

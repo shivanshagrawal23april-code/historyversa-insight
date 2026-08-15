@@ -12,6 +12,16 @@ function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
 }
 
+function isUsablePublishableKey(value: string | undefined): value is string {
+  const key = value?.trim() ?? '';
+  return key.startsWith('sb_publishable_') || key.startsWith('eyJ');
+}
+
+function resolvePublishableKey(...candidates: Array<string | undefined>): string {
+  const configured = candidates.find(isUsablePublishableKey)?.trim();
+  return configured || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
+}
+
 function createSupabaseFetch(supabaseKey: string): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
@@ -30,7 +40,12 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 
 function createSupabaseClient() {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseKey = resolvePublishableKey(
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    import.meta.env.VITE_SUPABASE_ANON_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    process.env.SUPABASE_PUBLISHABLE_KEY,
+  );
 
   return createClient<Database>(supabaseUrl, supabaseKey, {
     global: { fetch: createSupabaseFetch(supabaseKey) },
