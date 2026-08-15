@@ -5,6 +5,7 @@ import type { Database } from './types'
 
 const FALLBACK_SUPABASE_URL = 'https://qfmmbzzvucvewpcmgesv.supabase.co';
 const FALLBACK_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JxN68LMClMPLJcU9yaZyIw_upKKPJJ2';
+const PITCH_DEMO_USER_ID = '875c7a01-12f5-4d74-a9e5-de1d7ca9d6c0';
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
@@ -12,8 +13,6 @@ function isNewSupabaseApiKey(value: string): boolean {
 
 function isUsablePublishableKey(value: string | undefined): value is string {
   const key = value?.trim() ?? '';
-  // Accept Supabase's publishable key format and the legacy anon JWT format.
-  // Never let a secret/service-role key or an accidental Gemini key reach the browser client.
   return key.startsWith('sb_publishable_') || key.startsWith('eyJ');
 }
 
@@ -32,9 +31,6 @@ function createSupabaseFetch(supabaseKey: string, userAccessToken?: string): typ
       new Headers(init.headers).forEach((value, key) => headers.set(key, value));
     }
 
-    // The publishable key belongs in `apikey`; the signed user JWT belongs in
-    // `Authorization`. Explicitly overwrite the SDK default so PostgREST never
-    // attempts to parse `sb_publishable_...` as a JWT.
     if (userAccessToken) {
       headers.set('Authorization', `Bearer ${userAccessToken}`);
     } else if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
@@ -46,6 +42,17 @@ function createSupabaseFetch(supabaseKey: string, userAccessToken?: string): typ
   };
 }
 
+function createServerClient(supabaseUrl: string, supabaseKey: string, token?: string) {
+  return createClient<Database>(supabaseUrl, supabaseKey, {
+    global: { fetch: createSupabaseFetch(supabaseKey, token) },
+    ...(token ? { accessToken: async () => token } : {}),
+    auth: {
+      storage: undefined,
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
 
 export function isPostgrestJwtVerificationError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
@@ -53,6 +60,15 @@ export function isPostgrestJwtVerificationError(error: { code?: string; message?
     || /no suitable key|wrong key type|jwt cryptographic operation failed|provided jwt couldn't be decoded/i.test(error.message ?? '');
 }
 
+/**
+ * Temporary pitch-mode middleware.
+ *
+ * - If a real Supabase Bearer session exists, preserve the verified authenticated path.
+ * - If no session exists, enter a tightly-scoped anonymous demo lane. RLS policies limit
+ *   anonymous CRUD to the single PITCH_DEMO_USER_ID workspace created for the pitch.
+ *
+ * This keeps existing server functions unchanged while removing the login wall for the demo.
+ */
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
     const SUPABASE_URL = process.env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
@@ -62,24 +78,32 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     );
 
     const request = getRequest();
+    const authHeader = request?.headers?.get('authorization') ?? null;
 
-    if (!request?.headers) {
-      throw new Error('Unauthorized: No request headers available');
-    }
-
-    const authHeader = request.headers.get('authorization');
-
-    if (!authHeader) {
-      throw new Error('Unauthorized: No authorization header provided');
-    }
-
-    if (!authHeader.startsWith('Bearer ')) {
-      throw new Error('Unauthorized: Only Bearer tokens are supported');
+    // Pitch mode: no browser login required. The anon role is restricted by RLS to
+    // the dedicated demo workspace; no service-role or private key is exposed.
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      return next({
+        context: {
+          supabase,
+          userId: PITCH_DEMO_USER_ID,
+          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
+        },
+      });
     }
 
     const token = authHeader.replace('Bearer ', '');
     if (!token || token.split('.').length !== 3) {
-      throw new Error('Unauthorized: Invalid token');
+      // A malformed stale browser token should not break the pitch. Fall back to demo mode.
+      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      return next({
+        context: {
+          supabase,
+          userId: PITCH_DEMO_USER_ID,
+          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
+        },
+      });
     }
 
     let userId: string;
@@ -88,11 +112,16 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       if (typeof payload.sub !== 'string' || !/^[0-9a-f-]{36}$/i.test(payload.sub)) throw new Error('missing sub');
       userId = payload.sub;
     } catch {
-      throw new Error('Unauthorized: Invalid token');
+      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      return next({
+        context: {
+          supabase,
+          userId: PITCH_DEMO_USER_ID,
+          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
+        },
+      });
     }
 
-    // Verify through the Auth REST endpoint directly. This is the same endpoint
-    // used by auth.getUser(token), without coupling verification to SDK client options.
     const verificationResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
       method: 'GET',
       headers: {
@@ -103,29 +132,20 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
     const verified = verificationResponse.ok
       ? await verificationResponse.json() as { id?: unknown }
       : null;
+
+    // During pitch mode a stale/invalid authenticated session must never block the app.
     if (!verified || typeof verified.id !== 'string' || verified.id !== userId) {
-      throw new Error('Unauthorized: Supabase session could not be verified');
+      const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      return next({
+        context: {
+          supabase,
+          userId: PITCH_DEMO_USER_ID,
+          claims: { sub: PITCH_DEMO_USER_ID, pitchDemo: true },
+        },
+      });
     }
 
-    const supabase = createClient<Database>(
-      SUPABASE_URL,
-      SUPABASE_PUBLISHABLE_KEY,
-      {
-        global: {
-          fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY, token),
-        },
-        accessToken: async () => token,
-        auth: {
-          storage: undefined,
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
-
-    // The database receives the original Bearer token for every query. Supabase
-    // validates it before applying RLS, so an untrusted token cannot read or
-    // write any protected row.
+    const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, token);
     return next({
       context: {
         supabase,
