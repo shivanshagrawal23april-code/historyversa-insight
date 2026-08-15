@@ -43,20 +43,24 @@ function createServerClient(token?: string) {
   });
 }
 
+/**
+ * The historical name is retained because existing AI functions already import it.
+ * During the pitch this means: "is this a database/persistence problem that must NOT
+ * block the AI answer?". Any PostgREST schema/JWT/table-cache failure is recoverable
+ * for Q&A; the answer proceeds statelessly and persistence is simply skipped.
+ */
 export function isPostgrestJwtVerificationError(error: { code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
   return error.code === 'PGRST301'
-    || /no suitable key|wrong key type|jwt cryptographic operation failed|provided jwt couldn't be decoded/i.test(error.message ?? '');
-}
-
-export function isRecoverablePitchDatabaseError(error: { code?: string; message?: string } | null | undefined): boolean {
-  if (!error) return false;
-  return isPostgrestJwtVerificationError(error)
     || error.code === 'PGRST002'
     || error.code === 'PGRST200'
     || error.code === 'PGRST202'
-    || /schema cache|could not find the table|relation .* does not exist|permission denied/i.test(error.message ?? '');
+    || error.code === '42P01'
+    || error.code === '42501'
+    || /no suitable key|wrong key type|jwt cryptographic operation failed|provided jwt couldn't be decoded|schema cache|could not find the table|relation .* does not exist|permission denied/i.test(error.message ?? '');
 }
+
+export const isRecoverablePitchDatabaseError = isPostgrestJwtVerificationError;
 
 /**
  * Temporary Monday pitch-mode middleware.
