@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPostgrestJwtVerificationError, requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type JourneyEntry = {
   name: string;
@@ -26,9 +26,13 @@ export const getJourney = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("usage_events")
       .select("ref_id, meta, created_at")
+      .eq("user_id", context.userId)
       .eq("kind", "discovery")
       .order("created_at", { ascending: false })
       .limit(600);
+    if (isPostgrestJwtVerificationError(error)) {
+      return { entries: [], byKind: {}, total: 0, lastQuestion: null, recommendation: null };
+    }
     if (error) throw error;
 
     const map = new Map<string, JourneyEntry>();
