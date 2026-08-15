@@ -34,22 +34,36 @@ async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
       parts: [{ text: message.content }],
     }));
 
-  const response = await fetch(`${GEMINI_API}/${MODEL}:generateContent`, {
-    method: "POST",
+  const requestBase = {
+    method: "POST" as const,
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": key,
     },
-    body: JSON.stringify({
-      ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
-      contents,
-      ...(opts?.json ? {} : { tools: [{ google_search: {} }] }),
-      generationConfig: {
-        temperature: 0.35,
-        responseMimeType: opts?.json ? "application/json" : "text/plain",
-      },
-    }),
+  };
+  const requestBody = {
+    ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
+    contents,
+    generationConfig: {
+      temperature: 0.35,
+      responseMimeType: opts?.json ? "application/json" as const : "text/plain" as const,
+    },
+  };
+  const groundedBody = opts?.json ? requestBody : { ...requestBody, tools: [{ google_search: {} }] };
+  let response = await fetch(`${GEMINI_API}/${MODEL}:generateContent`, {
+    ...requestBase,
+    body: JSON.stringify(groundedBody),
   });
+
+  // Search grounding can reject a niche or non-searchable prompt as “not relevant”.
+  // That must never prevent an otherwise valid historical answer: retry once without
+  // the optional grounding tool and keep the answer contract intact.
+  if (!response.ok && !opts?.json && response.status === 400) {
+    response = await fetch(`${GEMINI_API}/${MODEL}:generateContent`, {
+      ...requestBase,
+      body: JSON.stringify(requestBody),
+    });
+  }
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
