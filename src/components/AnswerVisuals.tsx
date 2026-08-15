@@ -58,7 +58,15 @@ export function AnswerVisuals({
     );
   }
 
-  if (!data || data.length === 0) return <EntityPlates text={fallbackText} />;
+  if (!data || data.length === 0) return <EntityPlates text={fallbackText} limit={4} />;
 
-  return <VisualDossier images={data} title={subject} />;
+  // The archive may reject weak candidates; supplement a thin result with
+  // verified exhibit plates instead of leaving the answer visually empty.
+  const supplement = data.length < Math.min(3, visuals.length);
+  return (
+    <>
+      <VisualDossier images={data} title={subject} />
+      {supplement && <EntityPlates text={fallbackText} limit={Math.max(1, 4 - data.length)} />}
+    </>
+  );
 }
