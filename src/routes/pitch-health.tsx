@@ -18,6 +18,14 @@ function PitchHealth() {
             <p className="text-parchment/60">AI</p>
             <p className="mt-2 text-lg">{health.ai.ok ? "READY" : "NOT READY"}</p>
             <p className="mt-1 text-parchment/60">{health.model} · {health.ai.reason}</p>
+            <p className="mt-2 text-xs text-parchment/60">
+              Credential: {health.ai.config.configured ? `usable via ${health.ai.config.usableSource}` : "no usable AIza key found"}
+            </p>
+            <div className="mt-2 space-y-1 text-[11px] text-parchment/50">
+              {health.ai.config.sources.map((source) => (
+                <p key={source.name}>{source.name}: {source.present ? "present" : "missing"} · {source.containsGoogleAiKey ? "AIza detected" : "no AIza detected"}</p>
+              ))}
+            </div>
           </div>
           <div className="border border-parchment/15 p-4">
             <p className="text-parchment/60">Database</p>
@@ -37,7 +45,7 @@ function PitchHealth() {
           ))}
         </div>
 
-        <p className="mt-8 text-sm text-parchment/60">This page never exposes API credentials. It exists only for the Monday pitch validation and can be removed afterwards.</p>
+        <p className="mt-8 text-sm text-parchment/60">No API credential value is ever displayed on this page. Only presence and key-type detection are shown.</p>
       </div>
     </main>
   );
