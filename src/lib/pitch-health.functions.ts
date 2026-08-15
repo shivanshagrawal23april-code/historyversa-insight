@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getGeminiApiKey, getGeminiConfigStatus } from "@/lib/gemini-config";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -16,37 +17,26 @@ const CRITICAL_TABLES = [
   "shown_images",
 ] as const;
 
-function geminiKey() {
-  const normalize = (raw: string | undefined) => {
-    let value = raw?.trim() ?? "";
-    value = value.replace(/^GEMINI_API_KEY\s*=\s*/i, "");
-    return value.replace(/^["']|["']$/g, "").trim();
-  };
-  const keys = [normalize(process.env.GEMINI_API_KEY), normalize(process.env.history)].filter(Boolean);
-  return keys.find((key) => key.startsWith("AIza")) ?? keys[0] ?? "";
-}
-
 async function checkAi() {
-  const key = geminiKey();
-  if (!key) return { ok: false, reason: "missing-key" };
-  if (!key.startsWith("AIza")) return { ok: false, reason: "wrong-key-type" };
+  const config = getGeminiConfigStatus();
+  if (!config.configured) return { ok: false, reason: "no-usable-ai-key", config };
 
   try {
     const response = await fetch(`${GEMINI_API}/${MODEL}:generateContent`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": getGeminiApiKey() },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: "Reply with exactly: HISTORYVERSE_AI_OK" }] }],
         generationConfig: { temperature: 0, maxOutputTokens: 20 },
       }),
     });
 
-    if (!response.ok) return { ok: false, reason: `gemini-${response.status}` };
+    if (!response.ok) return { ok: false, reason: `gemini-${response.status}`, config };
     const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
     const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
-    return { ok: text.includes("HISTORYVERSE_AI_OK"), reason: text ? "responded" : "empty-response" };
+    return { ok: text.includes("HISTORYVERSE_AI_OK"), reason: text ? "responded" : "empty-response", config };
   } catch {
-    return { ok: false, reason: "gemini-network-error" };
+    return { ok: false, reason: "gemini-network-or-config-error", config };
   }
 }
 
@@ -72,7 +62,6 @@ async function checkTable(table: string) {
   }
 }
 
-/** Server-side diagnostic for the pitch. Never returns API keys or secrets. */
 export const getPitchAiHealth = createServerFn({ method: "GET" }).handler(async () => {
   const [ai, tables] = await Promise.all([
     checkAi(),

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getGeminiApiKey } from "@/lib/gemini-config";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -12,19 +13,6 @@ const PitchChatInput = z.object({
   answerDepth: z.enum(["quick", "deep"]).optional(),
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(12000) })).max(12).optional(),
 });
-
-function normalizeKey(raw: string | undefined) {
-  let value = raw?.trim() ?? "";
-  value = value.replace(/^GEMINI_API_KEY\s*=\s*/i, "");
-  return value.replace(/^["']|["']$/g, "").trim();
-}
-
-function geminiKey() {
-  const candidates = [normalizeKey(process.env.GEMINI_API_KEY), normalizeKey(process.env.history)].filter(Boolean);
-  const key = candidates.find((value) => value.startsWith("AIza")) ?? candidates[0];
-  if (!key || !key.startsWith("AIza")) throw new Error("HistoryVerse AI is not configured.");
-  return key;
-}
 
 function systemPrompt(input: z.infer<typeof PitchChatInput>) {
   const language = /[\u0900-\u097F]/.test(input.message) ? "Hindi" : "English";
@@ -66,7 +54,7 @@ async function requestGemini(input: z.infer<typeof PitchChatInput>, useSearch: b
 
   const response = await fetch(`${GEMINI_API}/${model}:generateContent`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": getGeminiApiKey() },
     body: JSON.stringify(body),
   });
   return { response, model };
@@ -76,8 +64,6 @@ async function generate(input: z.infer<typeof PitchChatInput>) {
   let lastStatus = 0;
   let lastDetail = "";
 
-  // First try grounded search, then retry without the optional search tool. A final
-  // retry handles transient 429/5xx responses without involving any database.
   for (const useSearch of [true, false, false]) {
     const { response, model } = await requestGemini(input, useSearch);
     lastStatus = response.status;
@@ -107,10 +93,6 @@ async function generate(input: z.infer<typeof PitchChatInput>) {
   throw new Error(`HistoryVerse AI could not answer this request (${lastStatus || "network"})${lastDetail ? `: ${lastDetail}` : ""}`);
 }
 
-/**
- * Pitch-safe Q&A. It deliberately has no Supabase/database dependency, so a table,
- * RLS, Auth, schema-cache or stale-project failure can never block the answer path.
- */
 export const sendPitchChat = createServerFn({ method: "POST" })
   .validator((data) => PitchChatInput.parse(data))
   .handler(async ({ data }) => generate(data));
