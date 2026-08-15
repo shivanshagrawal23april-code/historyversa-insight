@@ -22,7 +22,7 @@ async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
   // Normalize common copy/paste mistakes without ever logging the secret.
   const normalizeGeminiKey = (raw: string | undefined): string => {
     let value = raw?.trim() ?? "";
-    value = value.replace(/^GEMINI_API_KEY\\s*=\\s*/i, "");
+    value = value.replace(/^GEMINI_API_KEY\s*=\s*/i, "");
     value = value.replace(/^["']|["']$/g, "").trim();
     return value;
   };
