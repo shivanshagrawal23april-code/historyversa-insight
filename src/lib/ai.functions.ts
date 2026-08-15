@@ -43,7 +43,7 @@ async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
     body: JSON.stringify({
       ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
       contents,
-      tools: [{ google_search: {} }],
+      ...(opts?.json ? {} : { tools: [{ google_search: {} }] }),
       generationConfig: {
         temperature: 0.35,
         responseMimeType: opts?.json ? "application/json" : "text/plain",
@@ -59,10 +59,38 @@ async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
   }
 
   const payload = await response.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string }> };
+      groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> };
+    }>;
   };
-  const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+  const candidate = payload.candidates?.[0];
+  const text = candidate?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
   if (!text) throw new Error("The archive received an empty response. Please retry.");
+
+  // Gemini's grounding metadata is the source of truth for the web pages it actually used.
+  // Surface those exact pages in the answer so citations remain clickable even when the
+  // model omits one from its own prose/context envelope.
+  if (!opts?.json) {
+    const grounded = (candidate?.groundingMetadata?.groundingChunks ?? [])
+      .map((chunk) => ({ url: chunk.web?.uri?.trim(), title: chunk.web?.title?.trim() }))
+      .filter((source): source is { url: string; title: string | undefined } => !!source.url && /^https?:\/\//i.test(source.url))
+      .slice(0, 8);
+    const unseen = grounded.filter((source) => !text.includes(source.url));
+    if (unseen.length) {
+      const sourceBlock = [
+        "",
+        "### Verified web sources",
+        ...unseen.map((source) => `- [${(source.title || source.url).replace(/[\\[\\]()]/g, "")}](${source.url})`),
+        "",
+      ].join("\n");
+      const contextMarker = /\n\[\[CONTEXT\]\]/i;
+      return contextMarker.test(text)
+        ? text.replace(contextMarker, `${sourceBlock}\n[[CONTEXT]]`)
+        : `${text}${sourceBlock}`;
+    }
+  }
+
   return text;
 }
 
