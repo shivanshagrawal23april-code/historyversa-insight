@@ -91,6 +91,28 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: Invalid token');
     }
 
+    // Verification must use a client without the `accessToken` option.
+    // supabase-js intentionally disables auth.getUser() on accessToken-managed clients.
+    const authVerifier = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
+      {
+        global: {
+          fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
+        },
+        auth: {
+          storage: undefined,
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }
+    );
+
+    const { data: verified, error: verificationError } = await authVerifier.auth.getUser(token);
+    if (verificationError || !verified.user || verified.user.id !== userId) {
+      throw new Error('Unauthorized: Supabase session could not be verified');
+    }
+
     const supabase = createClient<Database>(
       SUPABASE_URL,
       SUPABASE_PUBLISHABLE_KEY,
@@ -106,11 +128,6 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
         },
       }
     );
-
-    const { data: verified, error: verificationError } = await supabase.auth.getUser(token);
-    if (verificationError || !verified.user || verified.user.id !== userId) {
-      throw new Error('Unauthorized: Supabase session could not be verified');
-    }
 
     // The database receives the original Bearer token for every query. Supabase
     // validates it before applying RLS, so an untrusted token cannot read or
