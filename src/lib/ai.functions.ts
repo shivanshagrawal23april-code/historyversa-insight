@@ -331,7 +331,7 @@ Envelope rules:
   · Never repeat a category unless the topic truly demands it. Do not send several portraits for a war, or several maps for a person.
   · Adapt to the question type: a person → portraits, their places, their artifacts, their key events; a war → maps, battles, troop movements, sites, aftermath; daily life → homes, dress, food, markets, tools; a civilization → territory, architecture, people, economy, technology, culture.
   · Prefer material that actually exists in archives: named paintings, engravings, period maps, manuscripts, mosaics, sculptures, archival photographs. Era-appropriate: Mughal miniatures, illuminated manuscripts, Roman mosaics, 19th-century engravings, WWII archival photography.
-  · Simple question → 0–3 beats; normal → 3–5; complex → 4–7. Omit visuals when they would be decorative rather than explanatory. Never pad with weak or generic beats.
+  · Simple question → 2–3 beats; normal → 4–5; complex → 5–8. Omit visuals when they would be decorative rather than explanatory. Never pad with weak or generic beats.
 - Output valid JSON, no comments, no trailing commas, nothing after [[/CONTEXT]].`;
 
 type JourneyRow = { kind: string; ref_id: string | null };
