@@ -1,18 +1,12 @@
-import { createFileRoute, Outlet, redirect, Link, useLocation } from "@tanstack/react-router";
-import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen, Network, GraduationCap } from "lucide-react";
+import { createFileRoute, Outlet, Link, useLocation } from "@tanstack/react-router";
+import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, Menu, X, Home, Library, FolderOpen, Network, GraduationCap } from "lucide-react";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
 import { BrandMark } from "@/components/BrandMark";
 import { CommandPalette, CommandPaletteTrigger } from "@/components/CommandPalette";
 import { Ambience } from "@/components/Ambience";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: "/auth" });
-  },
   component: Shell,
 });
 
@@ -36,7 +30,6 @@ const NAV = [
 ] as const;
 
 function Shell() {
-  const { user } = useAuth();
   const loc = useLocation();
   const [open, setOpen] = useState(false);
 
@@ -110,17 +103,16 @@ function Shell() {
             </ul>
           </nav>
 
-          <div className="p-4 border-t border-ink/10 flex items-center gap-3">
-            <div
-              className="h-8 w-8 rounded-full shrink-0"
-              style={{ background: "radial-gradient(circle at 30% 30%, #A6382A, #6B5325 70%, #3D2817)" }}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-serif italic text-ink truncate">{user?.email}</div>
-              <button
-                onClick={() => supabase.auth.signOut()}
-                className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-muted hover:text-ink"
-              ><LogOut className="h-3 w-3" /> Sign out of the archive</button>
+          <div className="p-4 border-t border-ink/10">
+            <div className="flex items-center gap-3">
+              <div
+                className="h-8 w-8 rounded-full shrink-0"
+                style={{ background: "radial-gradient(circle at 30% 30%, #A6382A, #6B5325 70%, #3D2817)" }}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-serif italic text-ink">Pitch Demo Workspace</div>
+                <div className="mt-0.5 text-[10px] font-mono uppercase tracking-wider text-bronze-deep">Public access · no login</div>
+              </div>
             </div>
           </div>
         </aside>
