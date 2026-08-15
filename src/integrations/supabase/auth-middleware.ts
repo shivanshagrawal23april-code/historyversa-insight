@@ -46,6 +46,13 @@ function createSupabaseFetch(supabaseKey: string, userAccessToken?: string): typ
   };
 }
 
+
+export function isPostgrestJwtVerificationError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === 'PGRST301'
+    || /no suitable key|wrong key type|jwt cryptographic operation failed|provided jwt couldn't be decoded/i.test(error.message ?? '');
+}
+
 export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server(
   async ({ next }) => {
     const SUPABASE_URL = process.env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
@@ -99,6 +106,11 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
         },
       }
     );
+
+    const { data: verified, error: verificationError } = await supabase.auth.getUser(token);
+    if (verificationError || !verified.user || verified.user.id !== userId) {
+      throw new Error('Unauthorized: Supabase session could not be verified');
+    }
 
     // The database receives the original Bearer token for every query. Supabase
     // validates it before applying RLS, so an untrusted token cannot read or
