@@ -8,6 +8,8 @@ export type ContextTimelineEntry = { year: string; label: string; note?: string 
 export type ContextPlace = { name: string; lat: number; lng: number; year?: string | undefined; note?: string | undefined };
 export type ContextLink = { name: string; why?: string | undefined; when?: string | undefined };
 export type ContextNext = { label: string; question: string };
+export type ContextSource = { title: string; url: string; publisher?: string | undefined; kind?: string | undefined; supports?: string | undefined };
+export type ContextAssumption = { label: string; text: string; confidence?: string | undefined };
 export type ContextDiscovery = { name: string; kind: string };
 /** A visual concept the answer asks the archive for — see image-curator. */
 export type ContextVisual = {
@@ -29,6 +31,8 @@ export type AnswerContext = {
   connections: ContextLink[];
   discovered: ContextDiscovery[];
   next: ContextNext[];
+  sources: ContextSource[];
+  assumptions: ContextAssumption[];
   visuals: ContextVisual[];
 };
 
@@ -40,6 +44,8 @@ const EMPTY: AnswerContext = {
   connections: [],
   discovered: [],
   next: [],
+  sources: [],
+  assumptions: [],
   visuals: [],
 };
 
@@ -188,6 +194,8 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
       connections: links(json.connections),
       discovered,
       next,
+      sources,
+      assumptions,
       visuals,
     },
   };
