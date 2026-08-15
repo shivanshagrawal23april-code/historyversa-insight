@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPostgrestJwtVerificationError, requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
@@ -429,39 +429,92 @@ export const sendChat = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     let threadId = data.threadId ?? null;
+    let persistenceAvailable = true;
 
-    if (!threadId) {
+    // Never trust a thread ID supplied by the browser without checking ownership.
+    if (threadId) {
+      const { data: ownedThread, error } = await supabase
+        .from("chat_threads")
+        .select("id")
+        .eq("id", threadId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (isPostgrestJwtVerificationError(error)) {
+        persistenceAvailable = false;
+        threadId = null;
+      } else if (error) {
+        throw error;
+      } else if (!ownedThread) {
+        threadId = null;
+      }
+    }
+
+    if (!threadId && persistenceAvailable) {
       const title = data.message.slice(0, 70);
       const { data: t, error } = await supabase
         .from("chat_threads")
         .insert({ user_id: userId, mode: data.mode, subject: data.subject ?? null, title })
         .select("id")
         .single();
-      if (error) throw error;
-      threadId = t.id;
+      if (isPostgrestJwtVerificationError(error)) {
+        persistenceAvailable = false;
+      } else if (error) {
+        throw error;
+      } else {
+        threadId = t.id;
+      }
     }
 
-    // Load enough recent context to understand a follow-up without burying the new question.
-    const { data: history } = await supabase
-      .from("chat_messages")
-      .select("role, content")
-      .eq("thread_id", threadId)
-      .order("created_at", { ascending: true })
-      .limit(30);
+    // Keep the AI usable if Supabase Auth accepts the session but the Data API's
+    // JWT verifier is temporarily out of sync. In that case persistence is skipped.
+    threadId ??= crypto.randomUUID();
 
-    // Insert user message
-    await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "user", content: data.message });
+    let history: Array<{ role: "user" | "assistant"; content: string }> = [];
+    let journey: Array<{ kind: string; ref_id: string | null; meta: unknown; created_at: string }> = [];
 
-    // What has this reader already discovered, and have they asked this before?
-    const { data: journey } = await supabase
-      .from("usage_events")
-      .select("kind, ref_id, meta, created_at")
-      .eq("user_id", userId)
-      .eq("kind", "discovery")
-      .order("created_at", { ascending: false })
-      .limit(120);
+    if (persistenceAvailable) {
+      const historyResult = await supabase
+        .from("chat_messages")
+        .select("role, content")
+        .eq("thread_id", threadId)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true })
+        .limit(30);
+      if (isPostgrestJwtVerificationError(historyResult.error)) {
+        persistenceAvailable = false;
+      } else if (historyResult.error) {
+        throw historyResult.error;
+      } else {
+        history = (historyResult.data ?? []) as typeof history;
+      }
+    }
 
-    const askedBefore = (journey ?? []).filter((r) => {
+    if (persistenceAvailable) {
+      const { error } = await supabase.from("chat_messages").insert({
+        thread_id: threadId, user_id: userId, role: "user", content: data.message,
+      });
+      if (isPostgrestJwtVerificationError(error)) persistenceAvailable = false;
+      else if (error) throw error;
+    }
+
+    if (persistenceAvailable) {
+      const journeyResult = await supabase
+        .from("usage_events")
+        .select("kind, ref_id, meta, created_at")
+        .eq("user_id", userId)
+        .eq("kind", "discovery")
+        .order("created_at", { ascending: false })
+        .limit(120);
+      if (isPostgrestJwtVerificationError(journeyResult.error)) {
+        persistenceAvailable = false;
+      } else if (journeyResult.error) {
+        throw journeyResult.error;
+      } else {
+        journey = (journeyResult.data ?? []) as typeof journey;
+      }
+    }
+
+    const askedBefore = journey.filter((r) => {
       const meta = (r.meta ?? {}) as { question?: string };
       const q = (meta.question ?? "").toLowerCase();
       if (!q) return false;
@@ -472,18 +525,17 @@ export const sendChat = createServerFn({ method: "POST" })
     });
 
     const plan = planQuestion(data.message, data.mode, data.experience, data.answerDepth);
-
     const sys = `${chatSystem(data.mode, data.subject)}
 ${ANSWER_CONTRACT}
 ${answerPlanBrief(data.message, plan)}
-${journeyBrief((journey ?? []) as JourneyRow[], askedBefore.length ? data.message.slice(0, 60) : undefined)}
+${journeyBrief(journey as JourneyRow[], askedBefore.length ? data.message.slice(0, 60) : undefined)}
 
 ${data.mode === "explorer" ? `EXPERIENCE LENS: ${data.experience ?? "reality"}. Reality = evidence-backed record; Debate = named scholarly interpretations; What If = clearly labelled, historically constrained counterfactual analysis. Never blur these categories.` : ""}
 ${askedBefore.length ? `This reader has asked a substantially similar question ${askedBefore.length} time(s). Keep the facts consistent, but address the new wording and requested scope directly; do not manufacture a new angle if it would make the answer less useful.` : ""}`;
 
-    const messages = [
+    const messages: AiMessage[] = [
       { role: "system", content: sys },
-      ...(history ?? []).slice(-12).map((m) => ({
+      ...history.slice(-12).map((m) => ({
         role: m.role,
         content: m.role === "assistant" ? withoutContextEnvelope(m.content) : m.content,
       })),
@@ -492,25 +544,34 @@ ${askedBefore.length ? `This reader has asked a substantially similar question $
 
     const reply = await callGemini(messages);
 
-    await supabase.from("chat_messages").insert({ thread_id: threadId, user_id: userId, role: "assistant", content: reply });
-    await supabase.from("chat_threads").update({ updated_at: new Date().toISOString() }).eq("id", threadId);
+    if (persistenceAvailable) {
+      const { error: replyError } = await supabase.from("chat_messages").insert({
+        thread_id: threadId, user_id: userId, role: "assistant", content: reply,
+      });
+      if (!replyError) {
+        await supabase
+          .from("chat_threads")
+          .update({ updated_at: new Date().toISOString() })
+          .eq("id", threadId)
+          .eq("user_id", userId);
+      }
 
-    // Record the journey — one row per newly discovered entity.
-    try {
-      const { parseAnswer } = await import("@/lib/answer-context");
-      const { context: ctx } = parseAnswer(reply);
-      const rows = ctx.discovered.slice(0, 12).map((d) => ({
-        user_id: userId,
-        kind: "discovery",
-        ref_id: d.name,
-        meta: { entity_kind: d.kind, subject: ctx.subject ?? null, question: data.message.slice(0, 200), thread_id: threadId } as never,
-      }));
-      if (rows.length) await supabase.from("usage_events").insert(rows);
-    } catch {
-      /* journey tracking is best-effort */
+      try {
+        const { parseAnswer } = await import("@/lib/answer-context");
+        const { context: ctx } = parseAnswer(reply);
+        const rows = ctx.discovered.slice(0, 12).map((d) => ({
+          user_id: userId,
+          kind: "discovery",
+          ref_id: d.name,
+          meta: { entity_kind: d.kind, subject: ctx.subject ?? null, question: data.message.slice(0, 200), thread_id: threadId } as never,
+        }));
+        if (rows.length) await supabase.from("usage_events").insert(rows);
+      } catch {
+        /* journey tracking is best-effort */
+      }
     }
 
-    return { threadId, reply, lens: plan.type };
+    return { threadId, reply, lens: plan.type, persisted: persistenceAvailable };
   });
 
 
@@ -521,9 +582,11 @@ export const listThreads = createServerFn({ method: "POST" })
     const { data: rows, error } = await context.supabase
       .from("chat_threads")
       .select("id, title, subject, updated_at")
+      .eq("user_id", context.userId)
       .eq("mode", data.mode)
       .order("updated_at", { ascending: false })
       .limit(50);
+    if (isPostgrestJwtVerificationError(error)) return [];
     if (error) throw error;
     return rows ?? [];
   });
@@ -532,7 +595,23 @@ export const getThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d) => z.object({ threadId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: thread } = await context.supabase.from("chat_threads").select("*").eq("id", data.threadId).single();
-    const { data: messages } = await context.supabase.from("chat_messages").select("id, role, content, created_at").eq("thread_id", data.threadId).order("created_at", { ascending: true });
-    return { thread, messages: messages ?? [] };
+    const threadResult = await context.supabase
+      .from("chat_threads")
+      .select("*")
+      .eq("id", data.threadId)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (isPostgrestJwtVerificationError(threadResult.error)) return { thread: null, messages: [] };
+    if (threadResult.error) throw threadResult.error;
+    if (!threadResult.data) return { thread: null, messages: [] };
+
+    const messagesResult = await context.supabase
+      .from("chat_messages")
+      .select("id, role, content, created_at")
+      .eq("thread_id", data.threadId)
+      .eq("user_id", context.userId)
+      .order("created_at", { ascending: true });
+    if (isPostgrestJwtVerificationError(messagesResult.error)) return { thread: threadResult.data, messages: [] };
+    if (messagesResult.error) throw messagesResult.error;
+    return { thread: threadResult.data, messages: messagesResult.data ?? [] };
   });
