@@ -43,6 +43,7 @@ async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
     body: JSON.stringify({
       ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
       contents,
+      tools: [{ google_search: {} }],
       generationConfig: {
         temperature: 0.35,
         responseMimeType: opts?.json ? "application/json" : "text/plain",
