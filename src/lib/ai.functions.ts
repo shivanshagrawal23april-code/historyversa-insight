@@ -19,8 +19,20 @@ type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
 async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
   // `history` is the existing Vercel key name retained during the Lovable-to-Vercel migration.
-  const key = process.env.GEMINI_API_KEY ?? process.env.history;
-  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
+  // Normalize common copy/paste mistakes without ever logging the secret.
+  const normalizeGeminiKey = (raw: string | undefined): string => {
+    let value = raw?.trim() ?? "";
+    value = value.replace(/^GEMINI_API_KEY\\s*=\\s*/i, "");
+    value = value.replace(/^["']|["']$/g, "").trim();
+    return value;
+  };
+  const configuredKeys = [normalizeGeminiKey(process.env.GEMINI_API_KEY), normalizeGeminiKey(process.env.history)]
+    .filter((value): value is string => Boolean(value));
+  const key = configuredKeys.find((value) => value.startsWith("AIza")) ?? configuredKeys[0];
+  if (!key) throw new Error("Gemini API key is missing. Add the Google AI Studio key to Vercel.");
+  if (!key.startsWith("AIza")) {
+    throw new Error("Wrong AI key type. HistoryVerse needs a Google AI Studio Gemini key beginning with AIza, not an OpenAI, Supabase, or OAuth key.");
+  }
 
   const systemText = messages
     .filter((message) => message.role === "system")
