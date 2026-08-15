@@ -2,14 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
-const MODEL = "gemini-3-flash-preview";
+const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
 async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
+  // `history` is the existing Vercel key name retained during the Lovable-to-Vercel migration.\n  const key = process.env.GEMINI_API_KEY ?? process.env.history;\n  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
 
   const systemText = messages
     .filter((message) => message.role === "system")
@@ -64,7 +63,7 @@ const SimulateInput = z.object({
 
 export const runSimulation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => SimulateInput.parse(d))
+  .validator((d) => SimulateInput.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
@@ -159,7 +158,7 @@ export const listScenarios = createServerFn({ method: "GET" })
 
 export const getScenario = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase.from("scenarios").select("*").eq("id", data.id).single();
     if (error) throw error;
@@ -168,7 +167,7 @@ export const getScenario = createServerFn({ method: "POST" })
 
 export const deleteScenario = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await context.supabase.from("scenarios").delete().eq("id", data.id);
     return { ok: true };
@@ -351,7 +350,7 @@ function withoutContextEnvelope(content: string): string {
 
 export const sendChat = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => ChatInput.parse(d))
+  .validator((d) => ChatInput.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     let threadId = data.threadId ?? null;
@@ -442,7 +441,7 @@ ${askedBefore.length ? `This reader has asked a substantially similar question $
 
 export const listThreads = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ mode: z.enum(["explorer", "figure", "debate"]) }).parse(d))
+  .validator((d) => z.object({ mode: z.enum(["explorer", "figure", "debate"]) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("chat_threads")
@@ -456,7 +455,7 @@ export const listThreads = createServerFn({ method: "POST" })
 
 export const getThread = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ threadId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ threadId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: thread } = await context.supabase.from("chat_threads").select("*").eq("id", data.threadId).single();
     const { data: messages } = await context.supabase.from("chat_messages").select("id, role, content, created_at").eq("thread_id", data.threadId).order("created_at", { ascending: true });

@@ -31,7 +31,7 @@ export const listProjects = createServerFn({ method: "GET" })
 
 export const createProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
+  .validator((d) =>
     z
       .object({
         title: z.string().min(1).max(120),
@@ -57,7 +57,7 @@ export const createProject = createServerFn({ method: "POST" })
 
 export const deleteProject = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("projects").delete().eq("id", data.id);
     if (error) throw error;
@@ -80,7 +80,7 @@ export const listNotes = createServerFn({ method: "GET" })
 
 export const upsertNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
+  .validator((d) =>
     z
       .object({
         id: z.string().uuid().optional(),
@@ -127,7 +127,7 @@ export const upsertNote = createServerFn({ method: "POST" })
 
 export const deleteNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("notes").delete().eq("id", data.id);
     if (error) throw error;
@@ -150,7 +150,7 @@ export const listBookmarks = createServerFn({ method: "GET" })
 
 export const addBookmark = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
+  .validator((d) =>
     z
       .object({
         kind: z.enum(["scenario", "thread", "entity", "event", "share"]),
@@ -172,7 +172,7 @@ export const addBookmark = createServerFn({ method: "POST" })
 
 export const removeBookmark = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("bookmarks").delete().eq("id", data.id);
     if (error) throw error;
@@ -183,7 +183,7 @@ export const removeBookmark = createServerFn({ method: "POST" })
 
 export const shareScenario = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ scenarioId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ scenarioId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: scen, error } = await context.supabase
       .from("scenarios")
@@ -238,7 +238,7 @@ export const shareScenario = createServerFn({ method: "POST" })
 
 // Public — no auth
 export const getSharedReport = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ slug: z.string().min(1).max(120) }).parse(d))
+  .validator((d) => z.object({ slug: z.string().min(1).max(120) }).parse(d))
   .handler(async ({ data }) => {
     const { createClient } = await import("@supabase/supabase-js");
     const supabase = createClient(
@@ -261,7 +261,7 @@ export const getSharedReport = createServerFn({ method: "GET" })
 
 export const logEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
+  .validator((d) =>
     z.object({ kind: z.string().max(80), ref_id: z.string().max(200).optional(), meta: z.record(z.string(), z.unknown()).optional() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -315,7 +315,7 @@ import type {} from "@/integrations/supabase/types";
 
 export const listSources = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ projectId: z.string().uuid().optional() }).parse(d))
+  .validator((d) => z.object({ projectId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     let q = context.supabase.from("sources").select("*").order("created_at", { ascending: false });
     if (data.projectId) q = q.eq("project_id", data.projectId);
@@ -326,7 +326,7 @@ export const listSources = createServerFn({ method: "GET" })
 
 export const upsertSource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) =>
+  .validator((d) =>
     z.object({
       id: z.string().uuid().optional(),
       project_id: z.string().uuid().nullable().optional(),
@@ -363,7 +363,7 @@ export const upsertSource = createServerFn({ method: "POST" })
 
 export const deleteSource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("sources").delete().eq("id", data.id);
     if (error) throw error;
@@ -374,7 +374,7 @@ export const deleteSource = createServerFn({ method: "POST" })
 
 export const listNoteVersions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ noteId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ noteId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("note_versions")
@@ -388,7 +388,7 @@ export const listNoteVersions = createServerFn({ method: "GET" })
 
 export const restoreNoteVersion = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ versionId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ versionId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: ver, error } = await context.supabase.from("note_versions").select("note_id, body_md, title").eq("id", data.versionId).single();
     if (error) throw error;
@@ -403,7 +403,7 @@ export const restoreNoteVersion = createServerFn({ method: "POST" })
 
 export const getProject = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const [proj, notes, sources, pinned] = await Promise.all([
       context.supabase.from("projects").select("*").eq("id", data.id).single(),
@@ -422,7 +422,7 @@ export const getProject = createServerFn({ method: "GET" })
 
 export const pinEntity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ projectId: z.string().uuid(), entityId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ projectId: z.string().uuid(), entityId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("project_entities").insert({
       project_id: data.projectId, entity_id: data.entityId, user_id: context.userId,

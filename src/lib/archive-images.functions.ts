@@ -27,19 +27,27 @@ const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
  */
 export const curateVisuals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => Input.parse(d))
+  .validator((d) => Input.parse(d))
   .handler(async ({ data, context }): Promise<CuratedImage[]> => {
     const { supabase, userId } = context;
     const { searchCommons } = await import("@/lib/archive-images.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // The cache is optional. The visual exhibit must still work if this
+    // deployment deliberately has no service-role key.
+    const hasCacheAdmin = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 
     const queries = [...new Set(data.beats.map((b) => b.query.trim().toLowerCase()))];
 
     // ---- cache read
-    const { data: cached } = await supabaseAdmin
-      .from("image_search_cache")
-      .select("cache_key, results, created_at")
-      .in("cache_key", queries);
+    let cached: Array<{ cache_key: string; results: unknown; created_at: string }> = [];
+    if (hasCacheAdmin) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const response = await supabaseAdmin
+        .from("image_search_cache")
+        .select("cache_key, results, created_at")
+        .in("cache_key", queries);
+      if (response.error) console.error("[archive-cache] read failed", response.error);
+      cached = response.data ?? [];
+    }
 
     const pools = new Map<string, ArchiveImage[]>();
     const fresh = new Set<string>();
@@ -56,13 +64,15 @@ export const curateVisuals = createServerFn({ method: "POST" })
     );
     for (const { q, images } of retrieved) pools.set(q, images);
 
-    if (retrieved.length) {
-      await supabaseAdmin
+    if (retrieved.length && hasCacheAdmin) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
         .from("image_search_cache")
         .upsert(
           retrieved.map(({ q, images }) => ({ cache_key: q, results: images as never, created_at: new Date().toISOString() })),
           { onConflict: "cache_key" },
         );
+      if (error) console.error("[archive-cache] write failed", error);
     }
 
     // ---- what has this reader seen recently?
