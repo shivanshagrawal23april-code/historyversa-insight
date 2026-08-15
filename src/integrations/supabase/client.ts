@@ -1,54 +1,36 @@
-// Browser Supabase client.
-// The fallback values are intentionally public: Supabase publishable keys are designed
-// for browser use and are protected by Row Level Security. Vercel variables override
-// them in every environment.
+// Browser Supabase client for the Monday pitch.
+// IMPORTANT: pitch mode is intentionally pinned to the verified HistoryVerse Production
+// Supabase project so stale Vercel environment variables cannot silently route the app
+// to one of the older/inactive Supabase projects.
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const FALLBACK_SUPABASE_URL = 'https://qfmmbzzvucvewpcmgesv.supabase.co';
-const FALLBACK_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JxN68LMClMPLJcU9yaZyIw_upKKPJJ2';
+const SUPABASE_URL = 'https://qfmmbzzvucvewpcmgesv.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JxN68LMClMPLJcU9yaZyIw_upKKPJJ2';
 
-function isNewSupabaseApiKey(value: string): boolean {
-  return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
-}
-
-function isUsablePublishableKey(value: string | undefined): value is string {
-  const key = value?.trim() ?? '';
-  return key.startsWith('sb_publishable_') || key.startsWith('eyJ');
-}
-
-function resolvePublishableKey(...candidates: Array<string | undefined>): string {
-  const configured = candidates.find(isUsablePublishableKey)?.trim();
-  return configured || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
-}
-
-function createSupabaseFetch(supabaseKey: string): typeof fetch {
+function createSupabaseFetch(): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
     );
 
     if (init?.headers) new Headers(init.headers).forEach((value, key) => headers.set(key, value));
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
+
+    // Supabase publishable keys belong in `apikey`. Do not let the SDK accidentally
+    // reuse a publishable key as a Bearer token, which PostgREST would try to parse as JWT.
+    if (headers.get('Authorization') === `Bearer ${SUPABASE_PUBLISHABLE_KEY}`) {
       headers.delete('Authorization');
     }
 
-    headers.set('apikey', supabaseKey);
+    headers.set('apikey', SUPABASE_PUBLISHABLE_KEY);
     return fetch(input, { ...init, headers });
   };
 }
 
 function createSupabaseClient() {
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || FALLBACK_SUPABASE_URL;
-  const supabaseKey = resolvePublishableKey(
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-    import.meta.env.VITE_SUPABASE_ANON_KEY,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    process.env.SUPABASE_PUBLISHABLE_KEY,
-  );
-
-  return createClient<Database>(supabaseUrl, supabaseKey, {
-    global: { fetch: createSupabaseFetch(supabaseKey) },
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    db: { schema: 'public' },
+    global: { fetch: createSupabaseFetch() },
     auth: {
       storage: typeof window !== 'undefined' ? localStorage : undefined,
       persistSession: true,
