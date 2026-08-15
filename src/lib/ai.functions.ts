@@ -8,7 +8,9 @@ const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
 async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
-  // `history` is the existing Vercel key name retained during the Lovable-to-Vercel migration.\n  const key = process.env.GEMINI_API_KEY ?? process.env.history;\n  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
+  // `history` is the existing Vercel key name retained during the Lovable-to-Vercel migration.
+  const key = process.env.GEMINI_API_KEY ?? process.env.history;
+  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
 
   const systemText = messages
     .filter((message) => message.role === "system")
