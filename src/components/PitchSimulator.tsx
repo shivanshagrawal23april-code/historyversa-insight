@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { GitBranch, Loader2, Play, Sparkles } from "lucide-react";
 import { runPitchSimulation } from "@/lib/pitch-simulation.functions";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
@@ -11,8 +11,6 @@ const PROMPTS = [
   "What if India industrialized in 1800?",
   "What if the Roman Empire never fell?",
 ];
-
-type Analysis = Awaited<ReturnType<ReturnType<typeof useServerFn<typeof runPitchSimulation>>>> extends never ? never : any;
 
 export function PitchSimulator() {
   const [premise, setPremise] = useState("");
@@ -134,6 +132,6 @@ export function PitchSimulator() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section><p className="eyebrow mb-3">{title}</p>{children}</section>;
 }
