@@ -149,6 +149,27 @@ export function JourneyPanel({ journey, onAsk }: { journey: Journey | undefined;
         })}
       </div>
 
+      {journey.recommendation && (
+        <div className="mt-5 border border-bronze/30 bg-parchment-3/35 p-3">
+          <p className="eyebrow flex items-center gap-1.5"><Compass className="h-3 w-3 text-bronze-deep" /> Your next frontier</p>
+          <p className="mt-2 font-serif text-[15px] text-ink">{journey.recommendation.label}</p>
+          <p className="mt-1 font-serif text-[11.5px] leading-snug italic text-ink-muted">{journey.recommendation.reason}</p>
+          <button
+            type="button"
+            onClick={() => onAsk(journey.recommendation!.question)}
+            className="mt-3 w-full border border-ink/20 px-2.5 py-2 text-left font-serif text-[12px] text-ink hover:border-bronze hover:bg-parchment transition"
+          >
+            Start this thread <span className="text-bronze-deep">↗</span>
+          </button>
+        </div>
+      )}
+
+      {journey.lastQuestion && (
+        <p className="mt-4 font-serif text-[11px] italic leading-snug text-ink-muted">
+          Your latest inquiry: “{journey.lastQuestion}”
+        </p>
+      )}
+
       {earned.length > 0 && (
         <>
           <p className="eyebrow mt-5 mb-2 flex items-center gap-1.5">
@@ -158,7 +179,7 @@ export function JourneyPanel({ journey, onAsk }: { journey: Journey | undefined;
             {earned.map((m) => (
               <li key={m.label} className="flex items-baseline gap-2">
                 <span className="font-mono text-[9px] text-bronze">◆</span>
-                <span className="font-serif text-[13px] text-ink">{m.label}</span>
+                <span><span className="font-serif text-[13px] text-ink">{m.label}</span><span className="block font-serif text-[10.5px] italic text-ink-muted">{m.hint}</span></span>
               </li>
             ))}
           </ul>

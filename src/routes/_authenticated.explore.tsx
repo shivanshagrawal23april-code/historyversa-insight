@@ -14,6 +14,7 @@ import { splitFollowUps } from "@/lib/followups";
 import { parseAnswer } from "@/lib/answer-context";
 import { ContextMapPanel, ContextTimeline } from "@/components/ContextPanels";
 import { ConnectedStrip, JourneyPanel, NextDiscoveries } from "@/components/JourneyPanel";
+import { EvidenceLedger } from "@/components/EvidenceLedger";
 
 const OPENING_INQUIRIES = [
   "How did Rome become so powerful?",
@@ -52,6 +53,7 @@ export function ChatInterface({
 
   const [input, setInput] = useState("");
   const [lens, setLens] = useState<ExplorerLens>("reality");
+  const [answerDepth, setAnswerDepth] = useState<"quick" | "deep">("deep");
   const qc = useQueryClient();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -69,7 +71,7 @@ export function ChatInterface({
   });
 
   const send = useMutation({
-    mutationFn: (msg: string) => sendFn({ data: { threadId, mode, experience: mode === "explorer" ? lens : undefined, subject: subject || undefined, message: msg } }),
+    mutationFn: (msg: string) => sendFn({ data: { threadId, mode, experience: mode === "explorer" ? lens : undefined, subject: subject || undefined, message: msg, answerDepth } }),
     onSuccess: (res) => {
       setThreadId(res.threadId);
       qc.invalidateQueries({ queryKey: ["threads", mode] });
@@ -241,6 +243,7 @@ export function ChatInterface({
                       </div>
                       <div className="min-w-0 space-y-8">
                         <HistoricalMarkdown>{body}</HistoricalMarkdown>
+                        <EvidenceLedger sources={context.sources} assumptions={context.assumptions} />
                         <AnswerVisuals
                           cacheKey={m.id}
                           visuals={context.visuals}
@@ -278,15 +281,16 @@ export function ChatInterface({
 
         <form onSubmit={submit} className="border-t border-ink/15 bg-parchment/90 backdrop-blur p-5">
           <div className="max-w-3xl mx-auto">
-            {mode === "explorer" && (
-              <div className="mb-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              {mode === "explorer" && (
                 <LensPicker
                   value={lens}
                   onChange={(next) => { setLens(next); setThreadId(null); }}
                   compact
                 />
-              </div>
-            )}
+              )}
+              <DepthPicker value={answerDepth} onChange={setAnswerDepth} />
+            </div>
             <div className="flex items-end gap-3 border border-ink/25 focus-within:border-bronze bg-parchment px-4 py-3">
               <span className="font-mono text-[10px] uppercase tracking-widest text-bronze-deep pb-1.5">Ask ›</span>
               <textarea
@@ -311,6 +315,24 @@ export function ChatInterface({
     </AskProvider>
   );
 
+}
+
+function DepthPicker({ value, onChange }: { value: "quick" | "deep"; onChange: (value: "quick" | "deep") => void }) {
+  return (
+    <div className="inline-flex items-center gap-1 border border-ink/20 bg-parchment px-1 py-1">
+      <span className="px-2 font-mono text-[9px] uppercase tracking-widest text-ink-muted">Read</span>
+      {(["quick", "deep"] as const).map((item) => (
+        <button
+          key={item}
+          type="button"
+          onClick={() => onChange(item)}
+          className={`px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-widest transition ${value === item ? "bg-ink text-parchment" : "text-ink-muted hover:text-ink"}`}
+        >
+          {item === "quick" ? "2 min" : "10 min dossier"}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function LensPicker({

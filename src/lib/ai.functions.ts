@@ -4,11 +4,23 @@ import { z } from "zod";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
+const SYSTEM_BASE = `
+You are HistoryVerse's research historian. Answer the user's exact question, not a generic topic.
+Use concrete dates, places, people, institutions, primary evidence, and causal mechanisms. Separate:
+1) established facts;
+2) scholarly interpretations and disagreements;
+3) counterfactual projections;
+4) your own cautious inference.
+Never invent a quotation, source, URL, statistic, image subject, or certainty. If evidence is limited, say so plainly.
+Prefer direct, reputable source pages and explain what each source supports. Treat the reader as curious and capable: be precise, vivid, and intellectually honest rather than promotional.
+`;
 
 type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
 async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
-  // `history` is the existing Vercel key name retained during the Lovable-to-Vercel migration.\n  const key = process.env.GEMINI_API_KEY ?? process.env.history;\n  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
+  // `history` is the existing Vercel key name retained during the Lovable-to-Vercel migration.
+  const key = process.env.GEMINI_API_KEY ?? process.env.history;
+  if (!key) throw new Error("GEMINI_API_KEY is missing. Add it to Vercel before using HistoryVerse AI.");
 
   const systemText = messages
     .filter((message) => message.role === "system")
@@ -31,6 +43,7 @@ async function callGemini(messages: AiMessage[], opts?: { json?: boolean }) {
     body: JSON.stringify({
       ...(systemText ? { systemInstruction: { parts: [{ text: systemText }] } } : {}),
       contents,
+      tools: [{ google_search: {} }],
       generationConfig: {
         temperature: 0.35,
         responseMimeType: opts?.json ? "application/json" : "text/plain",
@@ -96,11 +109,12 @@ You are running the ALTERNATE HISTORY SIMULATOR. Respond ONLY with valid JSON ma
   "counter_scenarios": ["A shorter alt-outcome if a key assumption fails", "Another"],
   "overall_confidence": "high|medium|low",
   "overall_probability_of_this_path": "e.g. ~15% — this is one of several plausible outcomes",
-  "sources": [{ "kind": "book|paper|primary|archive", "citation": "Author, Title (Year). Publisher.", "relevance": "why this source informs the analysis" }],
+  "sources": [{ "kind": "book|paper|primary|archive|museum|dataset", "title": "Exact source title", "url": "https://exact-source-page", "publisher": "Institution or publisher", "supports": "The exact claim this source informs" }],
+  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed or disputed", "confidence": "high|medium|low" }],
   "visuals": [{ "concept": "specific real subject to illustrate", "category": "portrait|map|battle|architecture|artifact|manuscript|sculpture|painting|daily-life|landscape|aftermath|technology", "era": "period of the material", "query": "precise Wikimedia Commons search phrase", "role": "context|event|development|consequence", "caption": "one line: what it shows and why it matters" }]
 }
 
-"visuals": 3–6 beats of REAL historical material (the world as it actually was before and around the divergence) — never invented alt-history imagery. Order them context → event → development → consequence, vary the category, and give precise archive search phrases naming real artworks, maps, places or events.
+"visuals": 4–8 beats of REAL historical material (the world as it actually was before and around the divergence) — never invented alt-history imagery. Order them context → event → development → consequence, vary the category, and give precise archive search phrases naming real artworks, maps, places or events.
 
 Ground every claim in historical evidence. Cite real, verifiable sources. Do not invent titles or authors. If uncertain about a source, omit it rather than fabricate.`;
 
@@ -181,6 +195,7 @@ const ChatInput = z.object({
   experience: z.enum(["reality", "debate", "what-if"]).optional(),
   subject: z.string().max(200).optional(),
   message: z.string().min(1).max(4000),
+  answerDepth: z.enum(["quick", "deep"]).optional(),
 });
 
 function chatSystem(mode: "explorer" | "figure" | "debate", subject?: string): string {
@@ -214,11 +229,11 @@ type QuestionPlan = {
   instructions: string;
 };
 
-function planQuestion(message: string, mode: "explorer" | "figure" | "debate", experience?: "reality" | "debate" | "what-if"): QuestionPlan {
+function planQuestion(message: string, mode: "explorer" | "figure" | "debate", experience?: "reality" | "debate" | "what-if", answerDepth?: "quick" | "deep"): QuestionPlan {
   const text = message.trim();
   const lower = text.toLowerCase();
   const language = /[\u0900-\u097F]/.test(text) ? "Hindi" : "English";
-  const depth = text.length > 190 || /\b(detail|detailed|in depth|comprehensive|analyse|analyze|explain fully)\b/i.test(text)
+  const depth = answerDepth === "deep" ? "deep" : answerDepth === "quick" ? "brief" : text.length > 190 || /\b(detail|detailed|in depth|comprehensive|analyse|analyze|explain fully)\b/i.test(text)
     ? "deep"
     : text.length < 75 ? "brief" : "standard";
 
@@ -273,7 +288,7 @@ function planQuestion(message: string, mode: "explorer" | "figure" | "debate", e
 }
 
 function answerPlanBrief(question: string, plan: QuestionPlan): string {
-  const length = plan.depth === "brief" ? "120–260 words" : plan.depth === "standard" ? "300–600 words" : "650–1,000 words";
+  const length = plan.depth === "brief" ? "120–260 words" : plan.depth === "standard" ? "450–750 words" : "900–1,500 words";
   return `
 QUESTION UNDERSTANDING
 The user's exact question is: "${question}".
@@ -293,7 +308,9 @@ Write like a first-rate historian who has understood the question, not a chatbot
 - Use headings only when they improve clarity. A simple factual question may need just a direct answer, a few bullets and sources.
 - Give concrete names, dates, places and numbers only when they are relevant and you are confident they are correct.
 - Distinguish established fact from interpretation and inference naturally in the prose. State uncertainty plainly; do not manufacture balance where historians do not disagree.
-- Include 2–5 real, verifiable sources under a "Sources" heading for substantive answers. Never invent authors, titles, quotations, links or archival references. If you cannot verify a source from reliable knowledge, leave it out.
+- Include a QUICK READ section (about 120–180 words) first, then a FULL DOSSIER section (normally 900–1,500 words for deep mode).
+- Include 3–8 real, verifiable sources under a "Sources" heading for substantive answers. Use direct markdown links to the exact source page (museum, archive, university, publisher, primary source, or reputable reference). Never invent authors, titles, quotations, links or archival references. If you cannot verify a source URL, leave it out.
+- State the evidence for each major conclusion and distinguish established fact, scholarly interpretation, projection, and speculation.
 - Match the user's language. Do not use Hinglish when the user writes in Hindi.
 - Do not repeat the question, pad the answer, use stock phrases, or mention being an AI.
 - Before responding, silently check: (1) Did the opening answer the exact question? (2) Is every section relevant? (3) Are claims and sources honest? Revise if any answer is no.
@@ -317,20 +334,24 @@ The JSON shape (include a key ONLY when it genuinely helps explain THIS answer �
   "connections": [{ "name": "Parthian Empire", "why": "how it connects" }],
   "discovered": [{ "name": "Roman Empire", "kind": "civilization" }],
   "next": [{ "label": "The Crisis of the Third Century", "question": "What broke the Roman Empire in the third century?" }],
-  "visuals": [{ "concept": "Augustus of Prima Porta", "category": "sculpture", "era": "1st century BCE", "query": "Augustus of Prima Porta statue", "role": "context", "caption": "The image Augustus wanted Rome to see." }]
+  "visuals": [{ "concept": "Augustus of Prima Porta", "category": "sculpture", "era": "1st century BCE", "query": "Augustus of Prima Porta statue", "role": "context", "caption": "The image Augustus wanted Rome to see." }],
+  "sources": [{ "title": "Exact source title", "url": "https://example.org/exact-page", "publisher": "Institution or publisher", "kind": "primary|archive|museum|book|paper|dataset|reference", "supports": "The specific claim this source supports" }],
+  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed, disputed, or projected", "confidence": "high|medium|low" }]
 }
 Envelope rules:
 - timeline: 5–10 entries, chronological, real dates, ONLY when a sequence explains the topic. Omit for conceptual/definitional questions.
 - map: 3–8 real places with accurate decimal coordinates, ONLY when geography matters. Omit otherwise. Never invent coordinates you are unsure of.
 - discovered: every civilization, dynasty, period, person, event, battle, place or technology this answer taught. kind ∈ civilization|dynasty|period|person|event|battle|place|technology|idea.
 - next: 2–4 genuinely related next explorations grounded in real historical relationships, each with a full question. Omit when no useful next step exists.
-- visuals: THE VISUAL PLAN for this exact question — 3–8 beats, one per distinct visual concept that genuinely helps explain it. Requirements:
+- sources: 3–8 direct, real URLs, each tied to one claim. Never use a search-results URL, generic homepage, or invented link.
+- assumptions: include every material assumption, uncertainty, disputed interpretation, and counterfactual leap; omit only when none exists.
+- visuals: THE VISUAL PLAN for this exact question — 4–8 beats for a normal/deep question, 2–4 for a simple question, one per distinct visual concept that genuinely helps explain it. Requirements:
   · Each beat: "concept" (the specific subject), "category" ∈ portrait|map|battle|architecture|artifact|manuscript|sculpture|painting|daily-life|landscape|aftermath|technology, "era" (period of the material), "query" (a precise Wikimedia Commons search phrase naming the artwork, map, place or event — not a vague topic), "role" ∈ context|event|development|consequence, "caption" (one line: what it shows and why it matters).
   · Order the beats as a story: context → event → development → consequence.
   · Never repeat a category unless the topic truly demands it. Do not send several portraits for a war, or several maps for a person.
   · Adapt to the question type: a person → portraits, their places, their artifacts, their key events; a war → maps, battles, troop movements, sites, aftermath; daily life → homes, dress, food, markets, tools; a civilization → territory, architecture, people, economy, technology, culture.
   · Prefer material that actually exists in archives: named paintings, engravings, period maps, manuscripts, mosaics, sculptures, archival photographs. Era-appropriate: Mughal miniatures, illuminated manuscripts, Roman mosaics, 19th-century engravings, WWII archival photography.
-  · Simple question → 0–3 beats; normal → 3–5; complex → 4–7. Omit visuals when they would be decorative rather than explanatory. Never pad with weak or generic beats.
+  · Simple question → 2–3 beats; normal → 4–5; complex → 5–8. Omit visuals when they would be decorative rather than explanatory. Never pad with weak or generic beats.
 - Output valid JSON, no comments, no trailing commas, nothing after [[/CONTEXT]].`;
 
 type JourneyRow = { kind: string; ref_id: string | null };
@@ -396,7 +417,7 @@ export const sendChat = createServerFn({ method: "POST" })
       return b.size > 0 && overlap / b.size > 0.5;
     });
 
-    const plan = planQuestion(data.message, data.mode, data.experience);
+    const plan = planQuestion(data.message, data.mode, data.experience, data.answerDepth);
 
     const sys = `${chatSystem(data.mode, data.subject)}
 ${ANSWER_CONTRACT}

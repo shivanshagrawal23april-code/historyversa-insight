@@ -8,6 +8,8 @@ export type ContextTimelineEntry = { year: string; label: string; note?: string 
 export type ContextPlace = { name: string; lat: number; lng: number; year?: string | undefined; note?: string | undefined };
 export type ContextLink = { name: string; why?: string | undefined; when?: string | undefined };
 export type ContextNext = { label: string; question: string };
+export type ContextSource = { title: string; url: string; publisher?: string | undefined; kind?: string | undefined; supports?: string | undefined };
+export type ContextAssumption = { label: string; text: string; confidence?: string | undefined };
 export type ContextDiscovery = { name: string; kind: string };
 /** A visual concept the answer asks the archive for — see image-curator. */
 export type ContextVisual = {
@@ -29,6 +31,8 @@ export type AnswerContext = {
   connections: ContextLink[];
   discovered: ContextDiscovery[];
   next: ContextNext[];
+  sources: ContextSource[];
+  assumptions: ContextAssumption[];
   visuals: ContextVisual[];
 };
 
@@ -40,6 +44,8 @@ const EMPTY: AnswerContext = {
   connections: [],
   discovered: [],
   next: [],
+  sources: [],
+  assumptions: [],
   visuals: [],
 };
 
@@ -136,6 +142,28 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
     .filter((x): x is ContextDiscovery => !!x)
     .slice(0, 20);
 
+  const sources = asArray(json.sources)
+    .map((raw2): ContextSource | null => {
+      const o = (raw2 ?? {}) as Record<string, unknown>;
+      const title = str(o.title) ?? str(o.name);
+      const url = str(o.url) ?? str(o.href);
+      if (!title || !url || !/^https?:\/\//i.test(url)) return null;
+      return { title, url, publisher: str(o.publisher) ?? str(o.credit), kind: str(o.kind), supports: str(o.supports) ?? str(o.relevance) };
+    })
+    .filter((x): x is ContextSource => !!x)
+    .slice(0, 8);
+
+  const assumptions = asArray(json.assumptions)
+    .map((raw2): ContextAssumption | null => {
+      const o = (raw2 ?? {}) as Record<string, unknown>;
+      const label = str(o.label) ?? str(o.name);
+      const text = str(o.text) ?? str(o.note) ?? str(o.why);
+      if (!label || !text) return null;
+      return { label, text, confidence: str(o.confidence) };
+    })
+    .filter((x): x is ContextAssumption => !!x)
+    .slice(0, 12);
+
   const visuals = asArray(json.visuals)
     .map((raw2): ContextVisual | null => {
       const o = (raw2 ?? {}) as Record<string, unknown>;
@@ -166,6 +194,8 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
       connections: links(json.connections),
       discovered,
       next,
+      sources,
+      assumptions,
       visuals,
     },
   };
