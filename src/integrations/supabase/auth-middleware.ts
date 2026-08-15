@@ -91,25 +91,19 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: Invalid token');
     }
 
-    // Verification must use a client without the `accessToken` option.
-    // supabase-js intentionally disables auth.getUser() on accessToken-managed clients.
-    const authVerifier = createClient<Database>(
-      SUPABASE_URL,
-      SUPABASE_PUBLISHABLE_KEY,
-      {
-        global: {
-          fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
-        },
-        auth: {
-          storage: undefined,
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
-
-    const { data: verified, error: verificationError } = await authVerifier.auth.getUser(token);
-    if (verificationError || !verified.user || verified.user.id !== userId) {
+    // Verify through the Auth REST endpoint directly. This is the same endpoint
+    // used by auth.getUser(token), without coupling verification to SDK client options.
+    const verificationResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      method: 'GET',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const verified = verificationResponse.ok
+      ? await verificationResponse.json() as { id?: unknown }
+      : null;
+    if (!verified || typeof verified.id !== 'string' || verified.id !== userId) {
       throw new Error('Unauthorized: Supabase session could not be verified');
     }
 
