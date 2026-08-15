@@ -181,6 +181,7 @@ const ChatInput = z.object({
   experience: z.enum(["reality", "debate", "what-if"]).optional(),
   subject: z.string().max(200).optional(),
   message: z.string().min(1).max(4000),
+  answerDepth: z.enum(["quick", "deep"]).optional(),
 });
 
 function chatSystem(mode: "explorer" | "figure" | "debate", subject?: string): string {
@@ -218,7 +219,7 @@ function planQuestion(message: string, mode: "explorer" | "figure" | "debate", e
   const text = message.trim();
   const lower = text.toLowerCase();
   const language = /[\u0900-\u097F]/.test(text) ? "Hindi" : "English";
-  const depth = text.length > 190 || /\b(detail|detailed|in depth|comprehensive|analyse|analyze|explain fully)\b/i.test(text)
+  const depth = answerDepth === "deep" ? "deep" : answerDepth === "quick" ? "brief" : text.length > 190 || /\b(detail|detailed|in depth|comprehensive|analyse|analyze|explain fully)\b/i.test(text)
     ? "deep"
     : text.length < 75 ? "brief" : "standard";
 
@@ -273,7 +274,7 @@ function planQuestion(message: string, mode: "explorer" | "figure" | "debate", e
 }
 
 function answerPlanBrief(question: string, plan: QuestionPlan): string {
-  const length = plan.depth === "brief" ? "120–260 words" : plan.depth === "standard" ? "300–600 words" : "650–1,000 words";
+  const length = plan.depth === "brief" ? "120–260 words" : plan.depth === "standard" ? "450–750 words" : "900–1,500 words";
   return `
 QUESTION UNDERSTANDING
 The user's exact question is: "${question}".
@@ -293,7 +294,7 @@ Write like a first-rate historian who has understood the question, not a chatbot
 - Use headings only when they improve clarity. A simple factual question may need just a direct answer, a few bullets and sources.
 - Give concrete names, dates, places and numbers only when they are relevant and you are confident they are correct.
 - Distinguish established fact from interpretation and inference naturally in the prose. State uncertainty plainly; do not manufacture balance where historians do not disagree.
-- Include 2–5 real, verifiable sources under a "Sources" heading for substantive answers. Never invent authors, titles, quotations, links or archival references. If you cannot verify a source from reliable knowledge, leave it out.
+- Include a QUICK READ section (about 120–180 words) first, then a FULL DOSSIER section (normally 900–1,500 words for deep mode).\n- Include 3–8 real, verifiable sources under a "Sources" heading for substantive answers. Use direct markdown links to the exact source page (museum, archive, university, publisher, primary source, or reputable reference). Never invent authors, titles, quotations, links or archival references. If you cannot verify a source URL, leave it out.\n- State the evidence for each major conclusion and distinguish established fact, scholarly interpretation, projection, and speculation.
 - Match the user's language. Do not use Hinglish when the user writes in Hindi.
 - Do not repeat the question, pad the answer, use stock phrases, or mention being an AI.
 - Before responding, silently check: (1) Did the opening answer the exact question? (2) Is every section relevant? (3) Are claims and sources honest? Revise if any answer is no.
@@ -317,7 +318,7 @@ The JSON shape (include a key ONLY when it genuinely helps explain THIS answer �
   "connections": [{ "name": "Parthian Empire", "why": "how it connects" }],
   "discovered": [{ "name": "Roman Empire", "kind": "civilization" }],
   "next": [{ "label": "The Crisis of the Third Century", "question": "What broke the Roman Empire in the third century?" }],
-  "visuals": [{ "concept": "Augustus of Prima Porta", "category": "sculpture", "era": "1st century BCE", "query": "Augustus of Prima Porta statue", "role": "context", "caption": "The image Augustus wanted Rome to see." }],\n  "sources": [{ "title": "Exact source title", "url": "https://example.org/exact-page", "publisher": "Institution or publisher", "kind": "primary|archive|museum|book|paper|dataset|reference", "supports": "The specific claim this source supports" }],\n  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed, disputed, or projected", "confidence": "high|medium|low" }]
+  "visuals": [{ "concept": "Augustus of Prima Porta", "category": "sculpture", "era": "1st century BCE", "query": "Augustus of Prima Porta statue", "role": "context", "caption": "The image Augustus wanted Rome to see." }],\n  "sources": [{ "title": "Exact source title", "url": "https://example.org/exact-page", "publisher": "Institution or publisher", "kind": "primary|archive|museum|book|paper|dataset|reference", "supports": "The specific claim this source supports" }],\n  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed, disputed, or projected", "confidence": "high|medium|low" }],\n  "sources": [{ "title": "Exact source title", "url": "https://example.org/exact-page", "publisher": "Institution or publisher", "kind": "primary|archive|museum|book|paper|dataset|reference", "supports": "The specific claim this source supports" }],\n  "assumptions": [{ "label": "Assumption or uncertainty", "text": "What is assumed, disputed, or projected", "confidence": "high|medium|low" }]
 }
 Envelope rules:
 - timeline: 5–10 entries, chronological, real dates, ONLY when a sequence explains the topic. Omit for conceptual/definitional questions.
