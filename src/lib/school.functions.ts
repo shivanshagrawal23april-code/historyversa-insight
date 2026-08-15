@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { getGeminiApiKey } from "@/lib/gemini-config";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -44,19 +45,6 @@ export type SchoolLearningPack = {
 };
 
 type GroundingChunk = { web?: { uri?: string; title?: string } };
-
-function geminiKey(): string {
-  const normalize = (raw: string | undefined) => {
-    let value = raw?.trim() ?? "";
-    value = value.replace(/^GEMINI_API_KEY\s*=\s*/i, "");
-    return value.replace(/^["']|["']$/g, "").trim();
-  };
-  const candidates = [normalize(process.env.GEMINI_API_KEY), normalize(process.env.history)].filter(Boolean);
-  const key = candidates.find((v) => v.startsWith("AIza")) ?? candidates[0];
-  if (!key) throw new Error("Gemini API key is missing. Add the Google AI Studio key to Vercel.");
-  if (!key.startsWith("AIza")) throw new Error("HistoryVerse needs a Google AI Studio Gemini key beginning with AIza.");
-  return key;
-}
 
 function extractJson(text: string): unknown {
   const cleaned = text.trim().replace(/^```json\s*/i, "").replace(/\s*```$/i, "");
@@ -131,7 +119,7 @@ Do NOT include a sources key: verified source URLs will be attached from groundi
 
     const response = await fetch(`${GEMINI_API}/${MODEL}:generateContent`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey() },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": getGeminiApiKey() },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
