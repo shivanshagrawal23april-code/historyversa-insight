@@ -101,12 +101,33 @@ export function JourneyPanel({ journey, onAsk }: { journey: Journey | undefined;
   const nextUp = useMemo(() => (journey ? MILESTONES.find((m) => !m.test(journey)) : undefined), [journey]);
 
   if (!journey || journey.total === 0) {
+    const starters = [
+      { label: "Build a civilization map", question: "Compare Rome, the Maurya Empire, and the Mughal Empire as systems of power, economy, technology, and culture." },
+      { label: "Follow one turning point", question: "Choose one major turning point in world history and show the causes, the people involved, the evidence, and what changed afterward." },
+      { label: "Meet the people behind history", question: "Introduce me to three historical figures whose decisions changed the societies they lived in, and connect their choices to larger institutions." },
+    ];
     return (
       <div className="mt-7">
-        <p className="eyebrow mb-2">My history journey</p>
-        <p className="font-serif text-xs italic text-ink-muted">
-          Nothing charted yet. Every subject you explore is recorded here.
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="eyebrow">My history journey</p>
+          <span className="font-mono text-[9px] uppercase tracking-widest text-bronze-deep">Begin</span>
+        </div>
+        <p className="mt-2 font-serif text-[12px] italic leading-snug text-ink-muted">
+          Your map starts with the first question. Each answer becomes a milestone, a connection, and a smarter next step.
         </p>
+        <div className="mt-4 space-y-2">
+          {starters.map((starter) => (
+            <button
+              key={starter.label}
+              type="button"
+              onClick={() => onAsk(starter.question)}
+              className="group w-full border border-ink/15 px-2.5 py-2 text-left hover:border-bronze hover:bg-parchment-3/40 transition"
+            >
+              <span className="font-serif text-[13px] text-ink group-hover:text-bronze-deep">{starter.label}</span>
+              <span className="block mt-0.5 font-serif text-[10.5px] leading-snug text-ink-muted">Start this thread ↗</span>
+            </button>
+          ))}
+        </div>
       </div>
     );
   }
