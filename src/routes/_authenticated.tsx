@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect, Link, useLocation } from "@tanstack/react-router";
-import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen, Network } from "lucide-react";
+import { GitBranch, BookOpen, Users, Clock, Landmark, Globe2, Scale, Telescope, LogOut, Menu, X, Home, Library, FolderOpen, Network, GraduationCap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -18,9 +18,10 @@ export const Route = createFileRoute("/_authenticated")({
 
 const WORKSPACE = [
   { to: "/home", label: "The Reading Room", icon: Home, folio: "i" },
-  { to: "/projects", label: "Projects", icon: FolderOpen, folio: "ii" },
-  { to: "/library", label: "Library", icon: Library, folio: "iii" },
-  { to: "/atlas", label: "Atlas & Graph", icon: Network, folio: "iv" },
+  { to: "/school", label: "School Learning Studio", icon: GraduationCap, folio: "ii" },
+  { to: "/projects", label: "Projects", icon: FolderOpen, folio: "iii" },
+  { to: "/library", label: "Library", icon: Library, folio: "iv" },
+  { to: "/atlas", label: "Atlas & Graph", icon: Network, folio: "v" },
 ] as const;
 
 const NAV = [
@@ -45,7 +46,6 @@ function Shell() {
     <div className="min-h-screen bg-parchment text-ink relative">
       <Ambience />
       <div className="relative z-10 flex min-h-screen">
-        {/* Sidebar — styled as an "Index of Contents" */}
         <aside className={`fixed md:sticky top-0 left-0 h-screen w-[300px] border-r border-ink/10 bg-parchment-2/60 backdrop-blur-[2px] z-40 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}>
           <div className="p-5 border-b border-ink/10 flex items-center justify-between">
             <BrandMark />
@@ -127,7 +127,6 @@ function Shell() {
 
         {open && <div className="fixed inset-0 bg-ink/40 z-30 md:hidden" onClick={() => setOpen(false)} />}
 
-        {/* Main */}
         <div className="flex-1 min-w-0 flex flex-col relative">
           <header className="md:hidden sticky top-0 z-20 bg-parchment/90 backdrop-blur border-b border-ink/10 px-4 h-14 flex items-center justify-between">
             <button onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></button>

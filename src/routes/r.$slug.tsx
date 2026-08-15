@@ -1,9 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { BookMarked, GitBranch, ArrowRight, AlertCircle } from "lucide-react";
+import { BookMarked, GitBranch, ArrowRight, AlertCircle, GraduationCap, CheckCircle2, ExternalLink } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import { getSharedReport } from "@/lib/workspace.functions";
+import type { SchoolLearningPack } from "@/lib/school.functions";
 
 type SharedPayload = {
+  schoolPack?: SchoolLearningPack;
   scenario?: {
     id: string;
     title: string;
@@ -73,6 +75,8 @@ export const Route = createFileRoute("/r/$slug")({
 function SharedReportPage() {
   const { report } = Route.useLoaderData();
   const payload = report.payload as SharedPayload;
+  if (payload.schoolPack) return <SchoolPackPage pack={payload.schoolPack} createdAt={report.created_at} />;
+
   const scen = payload.scenario;
   const analysis = scen?.analysis;
 
@@ -80,12 +84,7 @@ function SharedReportPage() {
     <div className="min-h-screen bg-parchment text-ink relative">
       <div className="paper-grain absolute inset-0 pointer-events-none opacity-40" />
       <div className="relative">
-        <header className="border-b border-ink/10">
-          <div className="max-w-4xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between">
-            <Link to="/"><BrandMark /></Link>
-            <Link to="/auth" className="text-sm bg-ink text-parchment px-4 py-2 rounded-sm hover:bg-ink-2">Try HistoryVerse</Link>
-          </div>
-        </header>
+        <PublicHeader />
 
         <article className="max-w-3xl mx-auto px-6 md:px-10 py-12 md:py-16">
           <div className="flex items-center gap-2 text-bronze-deep">
@@ -172,15 +171,144 @@ function SharedReportPage() {
           </div>
         </article>
 
-        <footer className="border-t border-ink/10 py-8">
-          <div className="max-w-4xl mx-auto px-6 md:px-10 text-xs text-ink-muted flex justify-between">
-            <span>© {new Date().getFullYear()} · HistoryVerse AI</span>
-            <span>Report published {new Date(report.created_at).toLocaleDateString()}</span>
-          </div>
-        </footer>
+        <PublicFooter createdAt={report.created_at} prefix="Report published" />
       </div>
     </div>
   );
+}
+
+function SchoolPackPage({ pack, createdAt }: { pack: SchoolLearningPack; createdAt: string }) {
+  return (
+    <div className="min-h-screen bg-parchment text-ink relative">
+      <div className="paper-grain absolute inset-0 pointer-events-none opacity-40" />
+      <div className="relative">
+        <PublicHeader />
+        <article className="max-w-4xl mx-auto px-6 md:px-10 py-12 md:py-16">
+          <div className="flex items-center gap-2 text-bronze-deep">
+            <GraduationCap className="h-4 w-4" />
+            <span className="eyebrow">School learning pack · {pack.grade}</span>
+          </div>
+          <h1 className="serif-display text-4xl md:text-6xl mt-4 leading-[1.02]">{pack.provocative_title}</h1>
+          <p className="mt-6 text-lg text-ink-soft leading-relaxed border-l-2 border-bronze pl-5">{pack.short_summary}</p>
+
+          <Sec title="Quick read"><p className="text-[17px] leading-8 text-ink-2">{pack.quick_read}</p></Sec>
+
+          <Sec title="Key ideas">
+            <div className="grid md:grid-cols-2 gap-4">
+              {pack.key_ideas.map((k, i) => (
+                <div key={i} className="border border-ink/12 p-5 bg-parchment-2/30">
+                  <p className="font-serif text-xl">{k.title}</p>
+                  <p className="text-sm text-ink-soft mt-2 leading-relaxed">{k.explanation}</p>
+                  <p className="text-xs text-ink-muted mt-3 italic">Evidence: {k.evidence}</p>
+                </div>
+              ))}
+            </div>
+          </Sec>
+
+          {pack.timeline.length > 0 && (
+            <Sec title="Timeline">
+              <div className="border-l border-bronze/50 ml-2">
+                {pack.timeline.map((t, i) => (
+                  <div key={i} className="relative pl-7 pb-5 last:pb-0">
+                    <span className="absolute -left-1.5 top-1.5 h-3 w-3 rounded-full bg-bronze border-2 border-parchment" />
+                    <p className="font-mono text-[11px] uppercase tracking-widest text-bronze-deep">{t.date}</p>
+                    <p className="font-serif text-lg mt-1">{t.event}</p>
+                    <p className="text-sm text-ink-muted mt-1">{t.why_it_matters}</p>
+                  </div>
+                ))}
+              </div>
+            </Sec>
+          )}
+
+          {pack.comparison && (
+            <Sec title={pack.comparison.title}>
+              <div className="overflow-x-auto border border-ink/15">
+                <table className="w-full text-sm">
+                  <thead className="bg-ink text-parchment"><tr><th className="p-3 text-left">Dimension</th><th className="p-3 text-left">{pack.comparison.left_label}</th><th className="p-3 text-left">{pack.comparison.right_label}</th><th className="p-3 text-left">Takeaway</th></tr></thead>
+                  <tbody>{pack.comparison.rows.map((r, i) => <tr key={i} className="border-t border-ink/10 align-top"><td className="p-3 font-medium">{r.dimension}</td><td className="p-3">{r.left}</td><td className="p-3">{r.right}</td><td className="p-3 italic text-ink-muted">{r.takeaway}</td></tr>)}</tbody>
+                </table>
+              </div>
+            </Sec>
+          )}
+
+          <section className="mt-12 bg-ink text-parchment p-7">
+            <p className="eyebrow text-bronze">Today I learned</p>
+            <h2 className="font-serif text-3xl mt-3">{pack.today_i_learned.headline}</h2>
+            <p className="mt-4 text-parchment/80 leading-relaxed">{pack.today_i_learned.text}</p>
+          </section>
+
+          <Sec title="Quiz">
+            <div className="space-y-4">
+              {pack.quiz.map((q, i) => (
+                <div key={i} className="border border-ink/15 p-5">
+                  <p className="font-serif text-lg">{i + 1}. {q.question}</p>
+                  <div className="grid sm:grid-cols-2 gap-2 mt-3">
+                    {q.options.map((o, oi) => (
+                      <div key={oi} className={`border px-3 py-2 text-sm ${oi === q.answer_index ? "border-green-700 bg-green-50" : "border-ink/10"}`}>
+                        {oi === q.answer_index && <CheckCircle2 className="inline h-3.5 w-3.5 mr-1" />}{o}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-ink-muted">{q.explanation}</p>
+                </div>
+              ))}
+            </div>
+          </Sec>
+
+          <Sec title="Explore this yourself">
+            <div className="grid md:grid-cols-2 gap-3">
+              {pack.journey.map((j) => (
+                <Link key={j.step} to="/auth" className="border border-ink/15 p-5 hover:bg-parchment-2">
+                  <p className="font-mono text-[10px] text-bronze-deep">STEP {j.step}</p>
+                  <p className="font-serif text-lg mt-2">{j.title}</p>
+                  <p className="text-sm italic text-ink-muted mt-2">{j.question}</p>
+                </Link>
+              ))}
+            </div>
+          </Sec>
+
+          <Sec title="Teacher-ready extensions">
+            <div className="grid md:grid-cols-2 gap-4">
+              <Card title="Discussion" text={pack.classroom.discussion_question} />
+              <Card title="Activity" text={pack.classroom.activity} />
+              <Card title="Project prompt" text={pack.classroom.project_prompt} />
+              <Card title="Teacher note" text={pack.classroom.teacher_note} />
+            </div>
+          </Sec>
+
+          {pack.uncertainties.length > 0 && (
+            <Sec title="What is uncertain or debated">
+              <div className="space-y-3">{pack.uncertainties.map((u, i) => <div key={i} className="border-l-2 border-bronze pl-4"><p className="font-medium">{u.claim}</p><p className="text-sm text-ink-muted mt-1">{u.note}</p></div>)}</div>
+            </Sec>
+          )}
+
+          <Sec title="Verified sources">
+            <div className="space-y-3">
+              {pack.sources.map((s, i) => (
+                <a key={`${s.url}-${i}`} href={s.url} target="_blank" rel="noreferrer" className="block border-b border-ink/10 pb-3 hover:text-bronze-deep">
+                  <div className="flex gap-3"><BookMarked className="h-4 w-4 mt-1 shrink-0" /><div><p className="font-serif text-lg">{s.title} <ExternalLink className="inline h-3 w-3" /></p><p className="text-xs text-ink-muted mt-1">{s.supports}</p></div></div>
+                </a>
+              ))}
+            </div>
+          </Sec>
+
+          <div className="mt-16 border-t border-ink/15 pt-8">
+            <p className="eyebrow">Continue the inquiry</p>
+            <Link to="/auth" className="mt-4 inline-flex items-center gap-2 bg-ink text-parchment px-6 py-3 rounded-sm hover:bg-ink-2">Explore this yourself <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+        </article>
+        <PublicFooter createdAt={createdAt} prefix="Learning pack published" />
+      </div>
+    </div>
+  );
+}
+
+function PublicHeader() {
+  return <header className="border-b border-ink/10"><div className="max-w-4xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between"><Link to="/"><BrandMark /></Link><Link to="/auth" className="text-sm bg-ink text-parchment px-4 py-2 rounded-sm hover:bg-ink-2">Try HistoryVerse</Link></div></header>;
+}
+
+function PublicFooter({ createdAt, prefix }: { createdAt: string; prefix: string }) {
+  return <footer className="border-t border-ink/10 py-8"><div className="max-w-4xl mx-auto px-6 md:px-10 text-xs text-ink-muted flex justify-between"><span>© {new Date().getFullYear()} · HistoryVerse AI</span><span>{prefix} {new Date(createdAt).toLocaleDateString()}</span></div></footer>;
 }
 
 function Sec({ title, children }: { title: string; children: React.ReactNode }) {
@@ -190,4 +318,8 @@ function Sec({ title, children }: { title: string; children: React.ReactNode }) 
       {children}
     </section>
   );
+}
+
+function Card({ title, text }: { title: string; text: string }) {
+  return <div className="border border-ink/15 p-5"><p className="eyebrow">{title}</p><p className="mt-2 text-sm leading-relaxed text-ink-soft">{text}</p></div>;
 }
