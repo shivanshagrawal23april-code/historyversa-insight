@@ -147,7 +147,7 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
       const o = (raw2 ?? {}) as Record<string, unknown>;
       const title = str(o.title) ?? str(o.name);
       const url = str(o.url) ?? str(o.href);
-      if (!title || !url || !/^https?:\\/\\//i.test(url)) return null;
+      if (!title || !url || !/^https?:\/\//i.test(url)) return null;
       return { title, url, publisher: str(o.publisher) ?? str(o.credit), kind: str(o.kind), supports: str(o.supports) ?? str(o.relevance) };
     })
     .filter((x): x is ContextSource => !!x)
