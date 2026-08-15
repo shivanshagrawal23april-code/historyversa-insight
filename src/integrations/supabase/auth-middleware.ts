@@ -22,7 +22,7 @@ function resolvePublishableKey(...candidates: Array<string | undefined>): string
   return configured || FALLBACK_SUPABASE_PUBLISHABLE_KEY;
 }
 
-function createSupabaseFetch(supabaseKey: string): typeof fetch {
+function createSupabaseFetch(supabaseKey: string, userAccessToken?: string): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
       typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
@@ -32,7 +32,12 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
       new Headers(init.headers).forEach((value, key) => headers.set(key, value));
     }
 
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
+    // The publishable key belongs in `apikey`; the signed user JWT belongs in
+    // `Authorization`. Explicitly overwrite the SDK default so PostgREST never
+    // attempts to parse `sb_publishable_...` as a JWT.
+    if (userAccessToken) {
+      headers.set('Authorization', `Bearer ${userAccessToken}`);
+    } else if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
       headers.delete('Authorization');
     }
 
@@ -84,7 +89,7 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       SUPABASE_PUBLISHABLE_KEY,
       {
         global: {
-          fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
+          fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY, token),
         },
         accessToken: async () => token,
         auth: {
