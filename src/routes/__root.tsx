@@ -12,7 +12,6 @@ import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AuthProvider } from "../lib/auth";
 
 function NotFoundComponent() {
   return (
@@ -95,10 +94,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Outlet />
-        <Toaster position="top-center" toastOptions={{ style: { background: "#1A1611", color: "#F4EEE1", border: "1px solid #8B6F3E" } }} />
-      </AuthProvider>
+      <Outlet />
+      <Toaster position="top-center" toastOptions={{ style: { background: "#1A1611", color: "#F4EEE1", border: "1px solid #8B6F3E" } }} />
     </QueryClientProvider>
   );
 }

@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
-import { useAuth } from "@/lib/auth";
 import { CompassRose } from "@/components/Ornaments";
 import { FIGURES, CIVILIZATIONS, ERAS } from "@/data/museum";
 import { EXHIBITS } from "@/data/exhibits";
@@ -43,8 +42,7 @@ const HALLS = [
 ];
 
 function Landing() {
-  const { session } = useAuth();
-  const enter = session ? "/home" : "/auth";
+  const enter = "/home";
 
   return (
     <div className="min-h-screen bg-obsidian text-stone">
@@ -64,7 +62,7 @@ function Landing() {
               to={enter}
               className="text-[11px] uppercase tracking-[0.2em] border border-gold text-gold-soft px-5 py-2.5 hover:bg-gold hover:text-obsidian transition"
             >
-              {session ? "Enter" : "Request access"}
+              Enter the archive
             </Link>
           </div>
         </div>

@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, GitBranch, BookOpen, Users, Scale, Clock, Landmark, Globe2, Telescope, BookMarked, FolderOpen } from "lucide-react";
 import { getHomeFeed } from "@/lib/workspace.functions";
 import { CommandPaletteTrigger } from "@/components/CommandPalette";
-import { useAuth } from "@/lib/auth";
 import { EngravedRule, Folio, ArchivalStamp, CompassRose, WaxSeal } from "@/components/Ornaments";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -47,11 +46,10 @@ function todayInHistory() {
 }
 
 function Home() {
-  const { user } = useAuth();
   const feed = useServerFn(getHomeFeed);
   const { data } = useQuery({ queryKey: ["home-feed"], queryFn: () => feed() });
   const today = todayInHistory();
-  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "reader";
+  const displayName = "reader";
   const dateStr = new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
