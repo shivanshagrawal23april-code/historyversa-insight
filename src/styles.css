@@ -289,3 +289,30 @@
 
 
 
+
+
+/* ─── HistoryVerse editorial answer dossier ───────────────────────────── */
+.editorial-dossier { position: relative; isolation: isolate; overflow: hidden; border: 1px solid rgba(26,22,17,.16); background: #EDE4D0; box-shadow: 0 34px 80px -48px rgba(26,16,8,.68); }
+.editorial-dossier::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .28; background-image: radial-gradient(rgba(26,22,17,.16) .55px, transparent .7px); background-size: 4px 4px; }
+.editorial-hero { position: relative; overflow: hidden; min-height: 360px; color: #F4EEE1; background: radial-gradient(circle at 72% 18%, rgba(176,138,69,.2), transparent 25%), linear-gradient(122deg,#11100E 0%,#201710 55%,#4B1018 135%); }
+.editorial-hero__image { position: absolute; inset: 0 0 0 auto; width: min(62%,680px); height: 100%; object-fit: cover; opacity: .58; filter: sepia(.25) contrast(1.08) saturate(.86); mix-blend-mode: screen; }
+.editorial-hero__veil { position: absolute; inset: 0; background: linear-gradient(90deg,rgba(17,16,14,1) 0%,rgba(17,16,14,.87) 33%,rgba(17,16,14,.4) 72%,rgba(17,16,14,.8) 100%), linear-gradient(0deg,rgba(17,16,14,.78),transparent 45%); }
+.editorial-hero__grain { position: absolute; inset: 0; opacity: .3; background-image: radial-gradient(rgba(244,238,225,.28) .55px, transparent .7px); background-size: 4px 4px; mix-blend-mode: overlay; }
+.editorial-hero__type { position: absolute; right: -.045em; bottom: -.31em; font-family: "Inter",sans-serif; font-size: clamp(5.8rem,16vw,14rem); font-weight: 800; line-height: .8; letter-spacing: -.09em; color: rgba(244,238,225,.06); white-space: nowrap; user-select: none; }
+.editorial-hero__bars { position: absolute; top: 0; right: 8%; bottom: 0; display: flex; gap: clamp(7px,1vw,14px); opacity: .4; pointer-events: none; }
+.editorial-hero__bars i { display: block; width: 1px; height: 100%; background: linear-gradient(to bottom,transparent,rgba(176,138,69,.8) 24%,rgba(244,238,225,.22) 71%,transparent); }
+.editorial-hero__seal { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid rgba(176,138,69,.72); color: #CBA766; box-shadow: inset 0 0 0 4px rgba(17,16,14,.72); font-family: "JetBrains Mono",monospace; font-size: 9px; letter-spacing: .12em; }
+.editorial-hero__title { max-width: 13ch; font-family: "Cormorant Garamond",Georgia,serif; font-size: clamp(2.65rem,6.5vw,5.8rem); font-weight: 500; line-height: .91; letter-spacing: -.045em; text-wrap: balance; text-shadow: 0 2px 30px rgba(0,0,0,.45); }
+.editorial-dossier__body { display: grid; grid-template-columns: minmax(0,1fr); gap: 1.25rem; padding: 1.25rem; }
+.editorial-paper { position: relative; overflow: hidden; padding: clamp(1.4rem,4vw,3.2rem); background: linear-gradient(90deg,rgba(107,83,37,.07) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(#FBF7EC,#F4EEE1); border: 1px solid rgba(26,22,17,.15); }
+.editorial-paper::after { content: ""; position: absolute; top: 0; right: 0; border-top: 34px solid rgba(176,138,69,.22); border-left: 34px solid transparent; }
+.editorial-paper__topline { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: .8rem; border-bottom: 1px solid rgba(26,22,17,.16); color: #6B5325; font-family: "JetBrains Mono",monospace; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; }
+.editorial-field-note { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 1rem; margin: 1.8rem 0 2rem; padding: 1.2rem 0; border-top: 1px solid rgba(139,111,62,.42); border-bottom: 1px solid rgba(139,111,62,.42); }
+.editorial-field-note__mark { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; color: #6B5325; border: 1px solid rgba(139,111,62,.55); border-radius: 999px; background: rgba(139,111,62,.09); font-family: "JetBrains Mono",monospace; font-size: 9px; letter-spacing: .08em; }
+.editorial-narrative .markdown-body { font-size: clamp(1rem,1.35vw,1.08rem); line-height: 1.84; }
+.editorial-narrative .markdown-body h1,.editorial-narrative .markdown-body h2,.editorial-narrative .markdown-body h3 { position: relative; padding-top: 1.1em; border-top: 1px solid rgba(26,22,17,.14); color: #3D2817; }
+.editorial-narrative .markdown-body h2::before,.editorial-narrative .markdown-body h3::before { content: "§"; position: absolute; left: -1.1em; color: #B08A45; font-size: .85em; }
+.editorial-index { padding: 1.15rem; background: #E4D9C0; border: 1px solid rgba(26,22,17,.16); box-shadow: inset 0 0 0 5px rgba(244,238,225,.4); }
+.editorial-loading-frame { padding: clamp(1.5rem,5vw,3.25rem); border: 1px solid rgba(26,22,17,.18); background: linear-gradient(135deg,#F4EEE1,#E4D9C0); box-shadow: inset 0 0 0 5px rgba(139,111,62,.07); }
+@media (min-width: 1024px) { .editorial-dossier__body { grid-template-columns: minmax(0,1fr) 270px; gap: 1.5rem; padding: 1.5rem; } .editorial-sidebar { padding-top: 1.5rem; } }
+@media (max-width: 640px) { .editorial-hero__image { width: 82%; opacity: .42; } .editorial-hero__veil { background: linear-gradient(90deg,rgba(17,16,14,.96),rgba(17,16,14,.58)),linear-gradient(0deg,rgba(17,16,14,.9),transparent 62%); } .editorial-hero__title { max-width: 11ch; } .editorial-narrative .markdown-body h2::before,.editorial-narrative .markdown-body h3::before { display: none; } }

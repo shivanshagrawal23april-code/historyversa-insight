@@ -6,7 +6,8 @@ import { Loader2, Send, BookOpen, Plus, ShieldCheck } from "lucide-react";
 import { sendPitchChat } from "@/lib/pitch-chat.functions";
 import { EngravedRule, Folio, ArchivalStamp } from "@/components/Ornaments";
 import { ArchiveLoading } from "@/components/ArchiveLoading";
-import { AskProvider, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { AskProvider, EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { detectEntities, entityAsk, kindLabel } from "@/data/entity-index";
 
 const OPENING_INQUIRIES = [
   "How did Rome become so powerful?",
@@ -193,34 +194,89 @@ export function ChatInterface({
                 </div>
               </div>
             ) : (
-              <article className="max-w-4xl mx-auto px-6 md:px-10 py-12 space-y-9">
-                <header className="border-b border-ink/15 pb-6">
-                  <Folio n="001" section={`Dispatch · ${title.toLowerCase()}`} />
-                  <h2 className="serif-display text-4xl mt-3 leading-[1.05]">{firstQuestion ?? title}</h2>
-                </header>
-
+              <article className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-7 sm:py-10 space-y-8">
                 {messages.map((message, index) => {
-                  if (message.role === "user") {
-                    return index === 0 ? null : (
-                      <div key={message.id} className="border-t border-ink/10 pt-6">
-                        <p className="eyebrow mb-2">Follow-up</p>
-                        <p className="font-serif italic text-2xl text-ink-2 leading-snug">“{message.content}”</p>
-                      </div>
-                    );
-                  }
+                  if (message.role === "user") return null;
+                  const question = messages.slice(0, index).reverse().find((item) => item.role === "user")?.content ?? firstQuestion ?? title;
+                  const entities = detectEntities(message.content, 8);
+                  const featured = entities.find((entity) => entity.image);
+                  const followUps = [...new Set(entities.slice(0, 4).map((entity) => entityAsk(entity)))];
+                  const folio = messages.slice(0, index + 1).filter((item) => item.role === "assistant").length;
                   return (
-                    <div key={message.id} className="ink-bleed-in relative pl-6 border-l-2 border-bronze/60">
-                      <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-bronze border-2 border-parchment" />
-                      <p className="eyebrow mb-3">From HistoryVerse</p>
-                      <HistoricalMarkdown>{message.content}</HistoricalMarkdown>
-                    </div>
+                    <section key={message.id} className="editorial-dossier ink-bleed-in">
+                      <header className="editorial-hero">
+                        {featured?.image && <img src={featured.image} alt="" aria-hidden="true" className="editorial-hero__image" />}
+                        <div className="editorial-hero__veil" />
+                        <div className="editorial-hero__grain" />
+                        <div className="editorial-hero__type" aria-hidden="true">HISTORY</div>
+                        <div className="editorial-hero__bars" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+                        <div className="relative z-10 flex min-h-[360px] sm:min-h-[440px] flex-col justify-between p-6 sm:p-10 lg:p-12">
+                          <div className="flex items-start justify-between gap-5">
+                            <div>
+                              <p className="museum-label">HistoryVerse · folio {String(folio).padStart(3, "0")}</p>
+                              <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.24em] text-stone">Evidence-led dispatch</p>
+                            </div>
+                            <div className="editorial-hero__seal">HV</div>
+                          </div>
+                          <div className="max-w-4xl">
+                            {featured && <p className="museum-label mb-3">{kindLabel(featured.kind)} · {featured.label}</p>}
+                            <h2 className="editorial-hero__title">{question}</h2>
+                            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] font-mono uppercase tracking-[0.18em] text-parchment/70">
+                              <span>Archive reading</span><span className="h-px w-7 bg-gold/70" /><span>Evidence · context · interpretation</span>
+                            </div>
+                          </div>
+                          <p className="max-w-sm pt-5 font-serif text-sm italic leading-relaxed text-parchment/70">
+                            A visual historical dossier built around the people, places, evidence and forces in this inquiry.
+                          </p>
+                        </div>
+                      </header>
+
+                      <div className="editorial-dossier__body">
+                        <main className="editorial-paper">
+                          <div className="editorial-paper__topline"><span>Reading note</span><span>HV / {String(folio).padStart(3, "0")}</span></div>
+                          <section className="editorial-field-note">
+                            <div className="editorial-field-note__mark">HV</div>
+                            <div>
+                              <p className="museum-label text-bronze-deep">HistoryVerse field note</p>
+                              <p className="mt-2 font-serif text-xl sm:text-2xl leading-snug text-ink-2">The historical record is presented with evidence, interpretation, and uncertainty kept visible.</p>
+                            </div>
+                          </section>
+                          <div className="editorial-narrative"><HistoricalMarkdown>{message.content}</HistoricalMarkdown></div>
+                          <FollowUps items={followUps} onAsk={ask} disabled={send.isPending} />
+                        </main>
+
+                        <aside className="editorial-sidebar">
+                          <div className="editorial-index">
+                            <div className="flex items-center justify-between gap-3">
+                              <p className="museum-label">Archive index</p>
+                              <span className="font-mono text-[9px] tracking-[0.16em] text-ink-muted">{String(entities.length).padStart(2, "0")} LINKS</span>
+                            </div>
+                            <div className="mt-4 divide-y divide-ink/10">
+                              {entities.slice(0, 6).map((entity, entityIndex) => (
+                                <button key={entity.id} type="button" onClick={() => ask(entityAsk(entity))} disabled={send.isPending} className="group flex w-full items-center gap-3 py-3 text-left disabled:opacity-40">
+                                  <span className="font-mono text-[10px] text-bronze-deep">{String(entityIndex + 1).padStart(2, "0")}</span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-serif text-lg leading-none text-ink-2">{entity.label}</span>
+                                    <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.15em] text-ink-muted">{kindLabel(entity.kind)}</span>
+                                  </span>
+                                  <span className="text-bronze transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5">↗</span>
+                                </button>
+                              ))}
+                              {entities.length === 0 && <p className="py-3 font-serif italic text-sm text-ink-muted">Connected people, places and events appear here as you explore.</p>}
+                            </div>
+                          </div>
+                          <div className="mt-5"><EntityPlates text={message.content} limit={4} /></div>
+                        </aside>
+                      </div>
+                    </section>
                   );
                 })}
 
                 {send.isPending && (
-                  <div className="relative pl-6 border-l-2 border-bronze/60">
-                    <p className="eyebrow mb-3">Enquiry in progress</p>
-                    <ArchiveLoading note="Consulting the historical record" compact />
+                  <div className="editorial-loading-frame">
+                    <p className="museum-label">HistoryVerse archive</p>
+                    <p className="mt-3 font-serif text-2xl text-ink-2">Consulting the historical record</p>
+                    <ArchiveLoading note="Tracing evidence, places, people and consequences" compact />
                   </div>
                 )}
               </article>
