@@ -60,14 +60,39 @@ type CommonsPage = {
 
 /** One Commons search. Never throws: an unavailable archive degrades to zero results. */
 export async function searchCommons(query: string, limit = 14): Promise<ArchiveImage[]> {
-  const params = new URLSearchParams({
+  /* Search the File namespace first, then request imageinfo for exactly those
+   * files. This two-stage Commons API flow is more reliable than generator=search
+   * for historical collection queries. */
+  const searchParams = new URLSearchParams({
     action: "query",
     format: "json",
     origin: "*",
-    generator: "search",
-    gsrsearch: query,
-    gsrnamespace: "6",
-    gsrlimit: String(Math.min(limit, 30)),
+    list: "search",
+    srsearch: query,
+    srnamespace: "6",
+    srlimit: String(Math.min(limit, 30)),
+  });
+
+  let titles: string[] = [];
+  try {
+    const discovery = await fetch(`${API}?${searchParams.toString()}`);
+    if (!discovery.ok) return [];
+    const payload = (await discovery.json()) as { query?: { search?: Array<{ title?: string }> } };
+    titles = (payload.query?.search ?? [])
+      .map((result) => result.title ?? "")
+      .filter((title) => title.startsWith("File:"))
+      .slice(0, Math.min(limit, 30));
+  } catch {
+    return [];
+  }
+
+  if (!titles.length) return [];
+
+  const infoParams = new URLSearchParams({
+    action: "query",
+    format: "json",
+    origin: "*",
+    titles: titles.join("|"),
     prop: "imageinfo",
     iiprop: "url|size|mime|extmetadata",
     iiurlwidth: "1400",
@@ -75,9 +100,7 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
 
   let json: { query?: { pages?: Record<string, CommonsPage> } };
   try {
-    const res = await fetch(`${API}?${params.toString()}`, {
-      headers: { "User-Agent": "HistoryVersa/1.0 (archival image curation)" },
-    });
+    const res = await fetch(`${API}?${infoParams.toString()}`);
     if (!res.ok) return [];
     json = (await res.json()) as typeof json;
   } catch {
@@ -90,18 +113,17 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
   for (const page of pages) {
     const info = page.imageinfo?.[0];
     const title = page.title ?? "";
-    if (!info?.url || !title) continue;
-    if (TITLE_REJECT.test(title)) continue;
+    if (!info?.url || !title || TITLE_REJECT.test(title)) continue;
 
     const mime = info.mime ?? "";
     if (!IMAGE_MIME.test(mime)) continue;
 
     const width = info.width ?? 0;
     const height = info.height ?? 0;
-    if (width < 700 || height < 480) continue; // hard resolution floor
+    if (width < 700 || height < 480) continue;
 
     const ratio = width / height;
-    if (ratio > 3.4 || ratio < 0.42) continue; // banners and strips
+    if (ratio > 3.4 || ratio < 0.42) continue;
 
     const meta = info.extmetadata ?? {};
     const description = stripHtml(meta.ImageDescription?.value) ?? stripHtml(meta.ObjectName?.value);
