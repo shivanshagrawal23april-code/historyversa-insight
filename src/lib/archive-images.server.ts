@@ -76,16 +76,18 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
   let titles: string[] = [];
   try {
     const discovery = await fetch(`${API}?${searchParams.toString()}`);
-    if (!discovery.ok) return [];
+    if (!discovery.ok) { console.warn("[HistoryVerse Commons] discovery status", query, discovery.status); return []; }
     const payload = (await discovery.json()) as { query?: { search?: Array<{ title?: string }> } };
     titles = (payload.query?.search ?? [])
       .map((result) => result.title ?? "")
       .filter((title) => title.startsWith("File:"))
       .slice(0, Math.min(limit, 30));
-  } catch {
+  } catch (error) {
+    console.warn("[HistoryVerse Commons] discovery error", query, String(error));
     return [];
   }
 
+  console.info("[HistoryVerse Commons] titles", query, titles.length);
   if (!titles.length) return [];
 
   const infoParams = new URLSearchParams({
@@ -101,9 +103,10 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
   let json: { query?: { pages?: Record<string, CommonsPage> } };
   try {
     const res = await fetch(`${API}?${infoParams.toString()}`);
-    if (!res.ok) return [];
+    if (!res.ok) { console.warn("[HistoryVerse Commons] imageinfo status", query, res.status); return []; }
     json = (await res.json()) as typeof json;
-  } catch {
+  } catch (error) {
+    console.warn("[HistoryVerse Commons] imageinfo error", query, String(error));
     return [];
   }
 
