@@ -40,8 +40,8 @@ function AuthPage() {
           options: {
             data: { full_name: name },
             emailRedirectTo:
-              (import.meta.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
-                import.meta.env.VITE_DEV_SUPABASE_REDIRECT_URL) ??
+              import.meta.env.VITE_DEV_SUPABASE_REDIRECT_URL ??
+              import.meta.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
               `${window.location.origin}/auth/callback`,
           },
         });
@@ -71,8 +71,8 @@ function AuthPage() {
     setBusy(true);
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri:
-        (import.meta.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
-                import.meta.env.VITE_DEV_SUPABASE_REDIRECT_URL) ??
+        import.meta.env.VITE_DEV_SUPABASE_REDIRECT_URL ??
+        import.meta.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ??
         `${window.location.origin}/auth/callback`,
     });
     if (result.error) {
