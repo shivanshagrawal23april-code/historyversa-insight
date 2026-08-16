@@ -36,6 +36,7 @@ export const curateVisuals = createServerFn({ method: "POST" })
       queries.map(async (query) => ({ query, images: await searchCommons(query, 24) })),
     );
     for (const { query, images } of retrieved) pools.set(query, images);
+    console.info("[HistoryVerse visual archive] retrieved", retrieved.map(({ query, images }) => ({ query, count: images.length })));
 
     const now = Date.now();
     const memory = buildMemory((data.excludeKeys ?? []).map((image_key, index) => ({
@@ -46,9 +47,11 @@ export const curateVisuals = createServerFn({ method: "POST" })
     })));
 
     const beats: VisualBeat[] = data.beats.map((beat) => ({ ...beat, query: beat.query.trim().toLowerCase() }));
-    return curate(beats, pools, {
+    const selected = curate(beats, pools, {
       subject: data.subject,
       memory,
       max: data.max ?? Math.min(5, Math.max(3, beats.length)),
     });
+    console.info("[HistoryVerse visual archive] selected", selected.map((image) => image.title));
+    return selected;
   });
