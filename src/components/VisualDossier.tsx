@@ -22,7 +22,7 @@ function roleLabel(role: string): string {
 function Plate({ img, tall }: { img: CuratedImage; tall?: boolean }) {
   return (
     <figure className="group">
-      <div className={`relative overflow-hidden border border-bronze/30 bg-ink/5 ${tall ? "aspect-[4/5]" : "aspect-[3/2]"}`}>
+      <div className={`relative overflow-hidden gilt-frame bg-ink/5 ${tall ? "aspect-[4/5]" : "aspect-[3/2]"}`}>
         <img
           src={img.thumb}
           alt={img.caption ?? img.title}
@@ -31,7 +31,7 @@ function Plate({ img, tall }: { img: CuratedImage; tall?: boolean }) {
         />
         <span className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-parchment/10" />
       </div>
-      <figcaption className="mt-2.5 space-y-1">
+      <figcaption className="mt-3 space-y-1 border-l border-bronze/50 pl-3">
         <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-bronze-deep">
           {roleLabel(img.role)} · {img.category}
         </p>
@@ -58,10 +58,13 @@ export function VisualDossier({ images, title }: { images: CuratedImage[]; title
   const portraitHeavy = images.filter((i) => i.height > i.width).length > images.length / 2;
 
   return (
-    <section className="space-y-5 border-t border-ink/10 pt-7">
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="eyebrow">Plates from the archive</p>
-        {title && <p className="font-mono text-[9.5px] uppercase tracking-widest text-ink-muted">{title}</p>}
+    <section className="space-y-6 border-t border-ink/20 pt-8 mt-16">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="museum-label">Visual evidence · {String(images.length).padStart(2, "0")}</p>
+          <h2 className="serif-display text-3xl md:text-4xl text-ink-2 mt-1">Plates from the archive</h2>
+        </div>
+        {title && <p className="font-mono text-[9.5px] uppercase tracking-widest text-ink-muted text-right max-w-40">{title}</p>}
       </div>
 
       {/* One image: cinematic hero */}

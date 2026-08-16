@@ -29,7 +29,7 @@ export function ContextTimeline({
   const current = entries[Math.min(active, entries.length - 1)]!;
 
   return (
-    <section className="border border-ink/15 bg-parchment-2/60">
+    <section className="border border-ink/20 bg-parchment-2/55 folio-corner">
       <header className="flex items-baseline justify-between gap-4 border-b border-ink/10 px-5 py-3">
         <p className="eyebrow">Chronology{subject ? ` · ${subject}` : ""}</p>
         <p className="font-mono text-[10px] uppercase tracking-widest text-ink-muted">
@@ -118,7 +118,7 @@ export function ContextMapPanel({
   if (places.length < 2) return null;
 
   return (
-    <section className="border border-ink/15 bg-parchment-2/60">
+    <section className="border border-ink/20 bg-parchment-2/55 folio-corner">
       <header className="flex items-baseline justify-between gap-4 border-b border-ink/10 px-5 py-3">
         <p className="eyebrow flex items-center gap-2">
           <MapPinned className="h-3 w-3 text-bronze-deep" /> Geography

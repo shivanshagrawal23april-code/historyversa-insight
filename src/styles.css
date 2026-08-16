@@ -203,6 +203,35 @@
   mask-composite: intersect;
 }
 
+@utility archival-rule {
+  position: relative;
+  border-top: 1px solid rgba(139, 111, 62, 0.42);
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    width: 7px;
+    height: 7px;
+    border: 1px solid rgba(139, 111, 62, 0.65);
+    transform: rotate(45deg);
+    background: #F4EEE1;
+  }
+  &::before { left: 0; }
+  &::after { right: 0; }
+}
+
+@utility ink-wash {
+  background:
+    radial-gradient(ellipse at 70% 20%, rgba(176,138,69,0.18), transparent 42%),
+    linear-gradient(120deg, rgba(75,16,24,0.12), transparent 48%),
+    #11100E;
+}
+
+@media (max-width: 640px) {
+  .serif-display { letter-spacing: -0.035em; }
+  .markdown-body { font-size: 15px; line-height: 1.7; }
+}
+
 /* ─── Museum palette (dark galleries) ──────────────────────────────── */
 
 @utility bg-obsidian    { background-color: #11100E; }

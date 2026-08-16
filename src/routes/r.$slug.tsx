@@ -80,28 +80,41 @@ function SharedReportPage() {
     <div className="min-h-screen bg-parchment text-ink relative">
       <div className="paper-grain absolute inset-0 pointer-events-none opacity-40" />
       <div className="relative">
-        <header className="border-b border-ink/10">
-          <div className="max-w-4xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between">
+        <header className="border-b border-ink/10 bg-parchment/90 backdrop-blur-sm">
+          <div className="max-w-6xl mx-auto px-5 md:px-10 h-16 flex items-center justify-between">
             <Link to="/"><BrandMark /></Link>
-            <Link to="/auth" className="text-sm bg-ink text-parchment px-4 py-2 rounded-sm hover:bg-ink-2">Try HistoryVerse</Link>
+            <div className="flex items-center gap-5">
+              <span className="hidden sm:inline museum-label">Public folio · {new Date(report.created_at).getFullYear()}</span>
+              <Link to="/" className="text-xs uppercase tracking-[0.18em] bg-ink text-parchment px-4 py-2 rounded-sm hover:bg-ink-2">Begin inquiry</Link>
+            </div>
           </div>
         </header>
 
-        <article className="max-w-3xl mx-auto px-6 md:px-10 py-12 md:py-16">
-          <div className="flex items-center gap-2 text-bronze-deep">
-            <GitBranch className="h-4 w-4" />
-            <span className="eyebrow">Alternate history · Public report</span>
-          </div>
-          <h1 className="serif-display text-4xl md:text-6xl mt-4 leading-[1.02]">{report.title}</h1>
-          {scen?.premise && (
-            <p className="mt-6 font-serif italic text-xl text-ink-2">"{scen.premise}"</p>
-          )}
-          {report.summary && (
-            <p className="mt-8 text-lg text-ink-soft leading-relaxed border-l-2 border-bronze pl-5">{report.summary}</p>
-          )}
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-xs">
-            {analysis?.overall_confidence && <span><span className="eyebrow">Confidence:</span> <em className="font-serif ml-1">{analysis.overall_confidence}</em></span>}
-            {analysis?.overall_probability_of_this_path && <span><span className="eyebrow">Probability:</span> <em className="font-serif ml-1">{analysis.overall_probability_of_this_path}</em></span>}
+        <article className="max-w-6xl mx-auto px-5 md:px-10 pb-20">
+          <section className="relative isolate overflow-hidden bg-obsidian text-parchment -mx-5 md:mx-0 px-6 md:px-12 py-14 md:py-24 mt-0 min-h-[520px] flex items-end">
+            <div className="absolute inset-0 opacity-25 paper-grain" />
+            <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full border border-gold/30" />
+            <div className="absolute right-16 top-20 h-56 w-56 rounded-full border border-gold/15" />
+            <div className="relative max-w-4xl">
+              <div className="flex items-center gap-3 text-gold">
+                <GitBranch className="h-4 w-4" />
+                <span className="museum-label">Alternate history · Public report</span>
+              </div>
+              <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.32em] text-stone">HistoryVerse / dossier {report.id?.slice(0, 6) ?? "001"}</p>
+              <h1 className="serif-display gilt-press text-5xl sm:text-7xl md:text-9xl leading-[0.82] max-w-5xl mt-4 text-balance">{report.title}</h1>
+              {scen?.premise && <p className="mt-8 max-w-2xl font-serif italic text-xl md:text-2xl text-parchment/80 leading-relaxed">{scen.premise}</p>}
+            </div>
+          </section>
+
+          <div className="grid lg:grid-cols-[1.35fr_0.65fr] gap-8 md:gap-12 mt-10 items-start">
+            <div>
+              <p className="museum-label mb-3">The brief</p>
+              {report.summary && <p className="font-serif text-2xl md:text-3xl text-ink-2 leading-tight">{report.summary}</p>}
+            </div>
+            <aside className="border-y border-ink/20 py-4 grid grid-cols-2 gap-4">
+              {analysis?.overall_confidence && <div><span className="museum-label">Confidence</span><p className="font-serif text-lg mt-1">{analysis.overall_confidence}</p></div>}
+              {analysis?.overall_probability_of_this_path && <div><span className="museum-label">Probability</span><p className="font-serif text-lg mt-1">{analysis.overall_probability_of_this_path}</p></div>}
+            </aside>
           </div>
 
           {analysis?.point_of_divergence && (
@@ -185,9 +198,12 @@ function SharedReportPage() {
 
 function Sec({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-12">
-      <h2 className="serif-display text-2xl text-ink-2 mb-4 pb-2 border-b border-ink/15">{title}</h2>
-      {children}
+    <section className="mt-16 md:mt-20 grid lg:grid-cols-[160px_1fr] gap-6 md:gap-10">
+      <div className="lg:pt-2">
+        <p className="museum-label">Chapter</p>
+        <h2 className="serif-display text-3xl text-ink-2 mt-1">{title}</h2>
+      </div>
+      <div className="border-t border-ink/20 pt-5">{children}</div>
     </section>
   );
 }
