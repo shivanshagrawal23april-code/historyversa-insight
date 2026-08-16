@@ -35,6 +35,7 @@ export function AnswerVisuals({
   });
 
   useEffect(() => {
+    console.info("[HistoryVerse visual client] result", { isArray: Array.isArray(data), length: Array.isArray(data) ? data.length : null, data });
     data?.forEach((image) => seenPlateKeys.add(image.key));
   }, [data]);
 
