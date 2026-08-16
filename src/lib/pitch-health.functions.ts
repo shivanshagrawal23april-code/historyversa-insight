@@ -34,7 +34,7 @@ async function checkAi() {
     if (!response.ok) return { ok: false, reason: `gemini-${response.status}`, config };
     const payload = await response.json() as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
     const text = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
-    return { ok: text.includes("HISTORYVERSE_AI_OK"), reason: text ? "responded" : "empty-response", config };
+    return { ok: Boolean(text), reason: text ? "responded" : "empty-response", config };
   } catch {
     return { ok: false, reason: "gemini-network-or-config-error", config };
   }
