@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { curate, type ArchiveImage, type CuratedImage, type VisualBeat } from "@/lib/image-curator";
-import { buildMemory, type ShownImage } from "@/lib/image-memory";
+import { buildMemory } from "@/lib/image-memory";
 
 const BeatSchema = z.object({
   concept: z.string().min(2).max(120),
@@ -17,92 +16,39 @@ const Input = z.object({
   subject: z.string().max(160).optional(),
   beats: z.array(BeatSchema).min(1).max(10),
   max: z.number().int().min(1).max(8).optional(),
+  excludeKeys: z.array(z.string().min(1).max(300)).max(80).optional(),
 });
 
-const CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 14;
-
 /**
- * Retrieve and curate authentic archival imagery for one answer's visual beats.
- * Results are cached per search phrase; recently shown images are avoided.
+ * Public visual-research endpoint. It deliberately has no sign-in dependency:
+ * HistoryVerse's public Explorer must always be able to source its own plates.
+ * `excludeKeys` is browser-session memory, so a visual cannot be reused in the
+ * reader's next inquiry.
  */
 export const curateVisuals = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .validator((d) => Input.parse(d))
-  .handler(async ({ data, context }): Promise<CuratedImage[]> => {
-    const { supabase, userId } = context;
+  .handler(async ({ data }): Promise<CuratedImage[]> => {
     const { searchCommons } = await import("@/lib/archive-images.server");
-    // The cache is optional. The visual exhibit must still work if this
-    // deployment deliberately has no service-role key.
-    const hasCacheAdmin = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
-
-    const queries = [...new Set(data.beats.map((b) => b.query.trim().toLowerCase()))];
-
-    // ---- cache read
-    let cached: Array<{ cache_key: string; results: unknown; created_at: string }> = [];
-    if (hasCacheAdmin) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const response = await supabaseAdmin
-        .from("image_search_cache")
-        .select("cache_key, results, created_at")
-        .in("cache_key", queries);
-      if (response.error) console.error("[archive-cache] read failed", response.error);
-      cached = response.data ?? [];
-    }
-
+    const queries = [...new Set(data.beats.map((beat) => beat.query.trim().toLowerCase()))];
     const pools = new Map<string, ArchiveImage[]>();
-    const fresh = new Set<string>();
-    for (const row of cached ?? []) {
-      if (Date.now() - new Date(row.created_at).getTime() > CACHE_TTL_MS) continue;
-      pools.set(row.cache_key, (row.results as unknown as ArchiveImage[]) ?? []);
-      fresh.add(row.cache_key);
-    }
 
-    // ---- retrieve what is missing, in parallel
-    const missing = queries.filter((q) => !fresh.has(q));
     const retrieved = await Promise.all(
-      missing.map(async (q) => ({ q, images: await searchCommons(q, 16) })),
+      queries.map(async (query) => ({ query, images: await searchCommons(query, 24) })),
     );
-    for (const { q, images } of retrieved) pools.set(q, images);
+    for (const { query, images } of retrieved) pools.set(query, images);
 
-    if (retrieved.length && hasCacheAdmin) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { error } = await supabaseAdmin
-        .from("image_search_cache")
-        .upsert(
-          retrieved.map(({ q, images }) => ({ cache_key: q, results: images as never, created_at: new Date().toISOString() })),
-          { onConflict: "cache_key" },
-        );
-      if (error) console.error("[archive-cache] write failed", error);
-    }
+    const now = Date.now();
+    const memory = buildMemory((data.excludeKeys ?? []).map((image_key, index) => ({
+      image_key,
+      subject: null,
+      category: null,
+      created_at: new Date(now - index).toISOString(),
+    })));
 
-    // ---- what has this reader seen recently?
-    const { data: seen } = await supabase
-      .from("shown_images")
-      .select("image_key, subject, category, created_at")
-      .order("created_at", { ascending: false })
-      .limit(160);
-
-    const memory = buildMemory((seen ?? []) as ShownImage[]);
-
-    const beats: VisualBeat[] = data.beats.map((b) => ({ ...b, query: b.query.trim().toLowerCase() }));
-    const chosen = curate(beats, pools, {
+    const beats: VisualBeat[] = data.beats.map((beat) => ({ ...beat, query: beat.query.trim().toLowerCase() }));
+    return curate(beats, pools, {
       subject: data.subject,
       memory,
-      max: data.max ?? Math.min(8, Math.max(2, beats.length)),
+      max: data.max ?? Math.min(5, Math.max(3, beats.length)),
     });
-
-    // ---- remember what we are about to show
-    if (chosen.length) {
-      await supabase.from("shown_images").insert(
-        chosen.map((c) => ({
-          user_id: userId,
-          image_key: c.key,
-          subject: data.subject ?? null,
-          category: c.category,
-          era: null,
-        })),
-      );
-    }
-
-    return chosen;
   });

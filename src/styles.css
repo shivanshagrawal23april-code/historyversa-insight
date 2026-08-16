@@ -346,3 +346,12 @@
 .visual-tile:hover .visual-tile__arrow { opacity:1; transform:translate(0,0); }
 @media (min-width:1100px) { .editorial-dossier__body--wide { grid-template-columns:minmax(0,1fr) 300px; padding:1.5rem; } .editorial-sidebar--wide { padding-top:2rem; } }
 @media (max-width:800px) { .dossier-toolbar { padding:0 .85rem; } .dossier-canvas { padding:0 .85rem 1.25rem; } .visual-spread__grid { grid-template-columns:1fr; grid-template-rows:240px repeat(2,180px); min-height:0; } .visual-tile--featured { grid-row:auto; } .editorial-dossier--wide .editorial-hero__title { font-size:clamp(2.9rem,12vw,4.7rem); } }
+
+
+/* Research-led answer visuals: image plates are selected afresh for every inquiry. */
+.editorial-hero--research {
+  background: radial-gradient(circle at 78% 20%, rgba(172, 121, 48, 0.22), transparent 33%), linear-gradient(125deg, #100e0a 0%, #21180e 53%, #080807 100%);
+}
+.editorial-hero--research::before { content: ""; position: absolute; inset: 12% 7%; border: 1px solid rgba(213, 174, 93, 0.16); pointer-events: none; }
+.editorial-archive-plates { border-top: 1px solid rgba(54, 43, 30, 0.12); margin-top: 2.25rem; }
+.editorial-archive-plates figure a { text-decoration: underline; text-underline-offset: 3px; }

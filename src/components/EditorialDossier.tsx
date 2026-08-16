@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { ArrowUpRight, Compass, MapPinned, Sparkles } from "lucide-react";
+import { ArrowUpRight, Compass, Sparkles } from "lucide-react";
 import { detectEntities, entityAsk, kindLabel, type Entity } from "@/data/entity-index";
-import { EntityPlates, FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { FollowUps, HistoricalMarkdown } from "@/components/HistoricalMarkdown";
+import { AnswerVisuals } from "@/components/AnswerVisuals";
+import { parseAnswer, type ContextVisual } from "@/lib/answer-context";
 
 type EditorialDossierProps = {
   content: string;
@@ -11,12 +13,10 @@ type EditorialDossierProps = {
   disabled?: boolean;
 };
 
-const CONTEXT_BLOCK = /\[\[CONTEXT\]\][\s\S]*?\[\[\/CONTEXT\]\]/gi;
 const MARKDOWN_LINK = /\[([^\]]+)\]\([^\)]+\)/g;
 
 function readableText(content: string) {
   return content
-    .replace(CONTEXT_BLOCK, "")
     .replace(MARKDOWN_LINK, "$1")
     .replace(/^[#>*\-\d.\s]+/gm, "")
     .replace(/[*_`]/g, "")
@@ -30,69 +30,57 @@ function fieldNote(content: string) {
   return sentence?.[1] ?? clean.slice(0, 430);
 }
 
-function visualEntities(entities: Entity[]) {
-  return entities.filter((entity) => Boolean(entity.image)).slice(0, 4);
+function queryFor(entity: Entity, n: number) {
+  if (entity.kind === "figure") return `${entity.label} historical portrait painting engraving`;
+  if (entity.kind === "battle") return `${entity.label} historical battle map painting`;
+  const endings = ["historical architecture", "manuscript artifact", "painting map"];
+  return `${entity.label} ${endings[n % endings.length]}`;
 }
 
-function VisualSpread({ entities, onAsk, disabled }: { entities: Entity[]; onAsk: (question: string) => void; disabled?: boolean }) {
-  if (!entities.length) return null;
-  const [lead, second, third] = entities;
-  return (
-    <section className="visual-spread" aria-label="Visual archive">
-      <div className="visual-spread__heading">
-        <div>
-          <p className="museum-label">The subject in view</p>
-          <h3>Images, places &amp; historical connections</h3>
-        </div>
-        <MapPinned className="h-5 w-5 text-gold" />
-      </div>
-      <div className="visual-spread__grid">
-        <VisualTile entity={lead} index={1} featured onAsk={onAsk} disabled={disabled} />
-        {second && <VisualTile entity={second} index={2} onAsk={onAsk} disabled={disabled} />}
-        {third && <VisualTile entity={third} index={3} onAsk={onAsk} disabled={disabled} />}
-      </div>
-    </section>
-  );
-}
+/** Safety net when the model did not return a visual brief. These are searches,
+ * not bundled artwork, so every answer remains tied to its own subject. */
+function fallbackVisuals(question: string, entities: Entity[]): ContextVisual[] {
+  const subject = question.replace(/[?!.]+$/g, "").trim();
+  const base: ContextVisual[] = [
+    {
+      concept: subject,
+      category: "historical map",
+      query: `${subject} historical map`,
+      role: "context",
+      caption: "A period map or route that situates the inquiry.",
+    },
+  ];
 
-function VisualTile({ entity, index, featured = false, onAsk, disabled }: { entity: Entity; index: number; featured?: boolean; onAsk: (question: string) => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onAsk(entityAsk(entity))}
-      disabled={disabled}
-      className={`visual-tile group ${featured ? "visual-tile--featured" : ""}`}
-    >
-      <img src={entity.image!} alt="" aria-hidden="true" className="visual-tile__image" />
-      <div className="visual-tile__veil" />
-      <span className="visual-tile__number">PL. {String(index).padStart(2, "0")}</span>
-      <span className="visual-tile__caption">
-        <span className="museum-label">{kindLabel(entity.kind)}</span>
-        <span className="visual-tile__name">{entity.label}</span>
-        <span className="visual-tile__span">{entity.span}</span>
-      </span>
-      <ArrowUpRight className="visual-tile__arrow h-4 w-4" />
-    </button>
-  );
+  const categories = ["architecture", "artifact or manuscript", "period art or portrait", "archive document"];
+  for (const [index, entity] of entities.slice(0, 4).entries()) {
+    base.push({
+      concept: entity.label,
+      category: categories[index]!,
+      era: entity.span,
+      query: queryFor(entity, index),
+      role: index === 0 ? "event" : index === 1 ? "development" : "consequence",
+      caption: `${entity.label} in the historical record.`,
+    });
+  }
+  return base;
 }
 
 export function EditorialDossier({ content, question, folio, onAsk, disabled }: EditorialDossierProps) {
   const derived = useMemo(() => {
-    const entities = detectEntities(content, 10);
-    const visuals = visualEntities(entities);
+    const parsed = parseAnswer(content);
+    const entities = detectEntities(parsed.body, 10);
     return {
+      body: parsed.body,
       entities,
-      visuals,
-      featured: visuals[0] ?? entities.find((entity) => entity.image) ?? null,
-      note: fieldNote(content),
+      note: fieldNote(parsed.body),
+      visuals: parsed.context.visuals.length ? parsed.context.visuals : fallbackVisuals(question, entities),
       followUps: [...new Set(entities.slice(0, 4).map((entity) => entityAsk(entity)))],
     };
-  }, [content]);
+  }, [content, question]);
 
   return (
     <section className="editorial-dossier editorial-dossier--wide ink-bleed-in" aria-label={`HistoryVerse dossier for ${question}`}>
-      <header className="editorial-hero">
-        {derived.featured?.image && <img src={derived.featured.image} alt="" aria-hidden="true" className="editorial-hero__image" />}
+      <header className="editorial-hero editorial-hero--research">
         <div className="editorial-hero__veil" />
         <div className="editorial-hero__grain" />
         <div className="editorial-hero__type" aria-hidden="true">HISTORY</div>
@@ -108,7 +96,7 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
           </div>
 
           <div className="max-w-5xl">
-            {derived.featured && <p className="museum-label mb-4">{kindLabel(derived.featured.kind)} · {derived.featured.label}</p>}
+            <p className="museum-label mb-4">Research-led visual dossier</p>
             <h2 className="editorial-hero__title">{question}</h2>
             <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] font-mono uppercase tracking-[0.18em] text-parchment/70">
               <span>Archive reading</span><span className="h-px w-8 bg-gold/70" /><span>Evidence · context · interpretation</span>
@@ -117,7 +105,7 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
 
           <div className="flex flex-wrap items-end justify-between gap-4 pt-6">
             <p className="max-w-md font-serif text-base italic leading-relaxed text-parchment/75">
-              A curated historical dossier designed to be explored, not just read.
+              Each plate is selected for this inquiry from the historical record, with its source shown below it.
             </p>
             <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-gold">Open the archive</span>
           </div>
@@ -136,10 +124,14 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
             </div>
           </section>
 
-          <VisualSpread entities={derived.visuals} onAsk={onAsk} disabled={disabled} />
+          <AnswerVisuals
+            cacheKey={`dossier-${folio}-${question}`}
+            visuals={derived.visuals}
+            subject={question}
+          />
 
           <div className="editorial-narrative editorial-narrative--wide">
-            <HistoricalMarkdown>{content}</HistoricalMarkdown>
+            <HistoricalMarkdown>{derived.body}</HistoricalMarkdown>
           </div>
 
           <FollowUps items={derived.followUps} onAsk={onAsk} disabled={disabled} />
@@ -165,7 +157,12 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
               {derived.entities.length === 0 && <p className="py-3 font-serif italic text-sm text-ink-muted">Connected people, places and events appear here as you explore.</p>}
             </div>
           </div>
-          <div className="mt-5"><EntityPlates text={content} limit={4} /></div>
+          <div className="mt-5 border border-ink/15 bg-parchment-2/50 p-5">
+            <p className="museum-label">Visual provenance</p>
+            <p className="mt-2 font-serif text-sm italic leading-relaxed text-ink-muted">
+              Original archival plates are selected per inquiry. Creator, licence and collection links sit below each image.
+            </p>
+          </div>
         </aside>
       </div>
     </section>
