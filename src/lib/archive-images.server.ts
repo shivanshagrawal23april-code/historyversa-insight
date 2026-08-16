@@ -65,7 +65,7 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
     format: "json",
     origin: "*",
     generator: "search",
-    gsrsearch: `filetype:bitmap ${query}`,
+    gsrsearch: query,
     gsrnamespace: "6",
     gsrlimit: String(Math.min(limit, 30)),
     prop: "imageinfo",
