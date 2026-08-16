@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getGeminiApiKey } from "@/lib/gemini-config";
 
-const MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3-flash-preview";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 const Input = z.object({

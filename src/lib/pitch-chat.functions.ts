@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getGeminiApiKey } from "@/lib/gemini-config";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3-flash-preview";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 const PitchChatInput = z.object({

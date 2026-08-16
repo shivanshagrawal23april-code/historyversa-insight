@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getGeminiApiKey } from "@/lib/gemini-config";
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL ?? "gemini-3-flash-preview";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 const SchoolPackInput = z.object({

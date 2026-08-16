@@ -1,6 +1,6 @@
 const SUPABASE_URL = 'https://qfmmbzzvucvewpcmgesv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_JxN68LMClMPLJcU9yaZyIw_upKKPJJ2';
-const MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3-flash-preview';
 const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 const TABLES = [

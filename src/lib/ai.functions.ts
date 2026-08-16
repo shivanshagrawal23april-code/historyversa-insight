@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { isPostgrestJwtVerificationError, requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL ?? "gemini-3-flash-preview";
 const GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models";
 const SYSTEM_BASE = `
 You are HistoryVerse's research historian. Answer the user's exact question, not a generic topic.
