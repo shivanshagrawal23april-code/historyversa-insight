@@ -196,6 +196,7 @@ export function ChatInterface({
                 </div>
               </div>
             ) : (
+              <>
               <div className="dossier-toolbar">
                 <div>
                   <p className="museum-label">HistoryVerse visual archive</p>
@@ -230,6 +231,7 @@ export function ChatInterface({
                   </div>
                 )}
               </article>
+              </>
             )}
           </div>
 
