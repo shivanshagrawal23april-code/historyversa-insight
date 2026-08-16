@@ -32,9 +32,11 @@ export const curateVisuals = createServerFn({ method: "POST" })
     const queries = [...new Set(data.beats.map((beat) => beat.query.trim().toLowerCase()))];
     const pools = new Map<string, ArchiveImage[]>();
 
-    const retrieved = await Promise.all(
-      queries.map(async (query) => ({ query, images: await searchCommons(query, 24) })),
-    );
+    const retrieved: Array<{ query: string; images: ArchiveImage[] }> = [];
+    for (const [index, query] of queries.entries()) {
+      retrieved.push({ query, images: await searchCommons(query, 24) });
+      if (index < queries.length - 1) await new Promise((resolve) => setTimeout(resolve, 280));
+    }
     for (const { query, images } of retrieved) pools.set(query, images);
     console.info("[HistoryVerse visual archive] retrieved", retrieved.map(({ query, images }) => ({ query, count: images.length })));
 

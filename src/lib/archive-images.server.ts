@@ -9,6 +9,30 @@ import type { ArchiveImage } from "./image-curator";
 export type { ArchiveImage };
 
 const API = "https://commons.wikimedia.org/w/api.php";
+const COMMONS_HEADERS = {
+  "User-Agent": "HistoryVerse/1.0 (https://historyversa-insight.vercel.app; educational archival research)",
+  "Api-User-Agent": "HistoryVerse/1.0 (https://historyversa-insight.vercel.app; educational archival research)",
+};
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Wikimedia asks API consumers to identify themselves and respect rate limits. */
+async function commonsFetch(params: URLSearchParams): Promise<Response | null> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetch(`${API}?${params.toString()}`, { headers: COMMONS_HEADERS });
+      if (response.status !== 429) return response;
+      await wait(750 * (attempt + 1));
+    } catch (error) {
+      if (attempt === 2) {
+        console.warn("[HistoryVerse Commons] request error", String(error));
+        return null;
+      }
+      await wait(500 * (attempt + 1));
+    }
+  }
+  return null;
+}
 
 /** Files whose titles signal charts, logos, icons, flags and other non-archival material. */
 const TITLE_REJECT =
@@ -75,8 +99,8 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
 
   let titles: string[] = [];
   try {
-    const discovery = await fetch(`${API}?${searchParams.toString()}`);
-    if (!discovery.ok) { console.warn("[HistoryVerse Commons] discovery status", query, discovery.status); return []; }
+    const discovery = await commonsFetch(searchParams);
+    if (!discovery || !discovery.ok) { console.warn("[HistoryVerse Commons] discovery status", query, discovery?.status ?? "network"); return []; }
     const payload = (await discovery.json()) as { query?: { search?: Array<{ title?: string }> } };
     titles = (payload.query?.search ?? [])
       .map((result) => result.title ?? "")
@@ -102,8 +126,8 @@ export async function searchCommons(query: string, limit = 14): Promise<ArchiveI
 
   let json: { query?: { pages?: Record<string, CommonsPage> } };
   try {
-    const res = await fetch(`${API}?${infoParams.toString()}`);
-    if (!res.ok) { console.warn("[HistoryVerse Commons] imageinfo status", query, res.status); return []; }
+    const res = await commonsFetch(infoParams);
+    if (!res || !res.ok) { console.warn("[HistoryVerse Commons] imageinfo status", query, res?.status ?? "network"); return []; }
     json = (await res.json()) as typeof json;
   } catch (error) {
     console.warn("[HistoryVerse Commons] imageinfo error", query, String(error));
