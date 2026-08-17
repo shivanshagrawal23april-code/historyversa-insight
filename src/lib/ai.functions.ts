@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
-const MODEL = "google/gemini-3-flash-preview";
-const GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL = "google/gemini-3.5-flash";
+const GATEWAY = "https://ai-gateway.vercel.sh/v1/chat/completions";
 
 const SYSTEM_BASE = `You are the HistoryVerse AI historian: a rigorous, evidence-first analyst trained in political history, economic history, military history, historiography, and social science.
 
@@ -16,9 +16,9 @@ Your rules:
 - Be intellectually honest. Hedge uncertainty. Name the key variables that would change your answer.`;
 
 async function callLovableAi(messages: Array<{ role: string; content: string }>, opts?: { json?: boolean }) {
-  const key = process.env.LOVABLE_API_KEY;
-  if (!key) throw new Error("LOVABLE_API_KEY missing");
-  const body: Record<string, unknown> = { model: MODEL, messages };
+  const key = process.env.AI_GATEWAY_API_KEY ?? process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("AI is not configured. Please connect the AI Gateway.");
+  const body: Record<string, unknown> = { model: MODEL, messages, temperature: 0.35 };
   if (opts?.json) body.response_format = { type: "json_object" };
   const res = await fetch(GATEWAY, {
     method: "POST",
