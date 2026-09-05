@@ -1,4 +1,4 @@
-const AI_KEY_PATTERN = /AIza[0-9A-Za-z_-]{20,}/;
+const GEMINI_API_KEY_PATTERN = /(?:AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z_-]{20,})/;
 
 const SOURCES = [
   ["GEMINI_API_KEY", () => process.env.GEMINI_API_KEY],
@@ -8,7 +8,7 @@ const SOURCES = [
 ] as const;
 
 /**
- * Extract a Google AI Studio key from a Vercel environment value without assuming
+ * Extract a Google AI Studio API key from a Vercel environment value without assuming
  * the value is stored as the bare key. This tolerates values such as:
  *   GEMINI_API_KEY=AIza...
  *   GOOGLE_API_KEY = "AIza..."
@@ -17,7 +17,7 @@ const SOURCES = [
  */
 export function extractGeminiKey(raw: string | undefined | null): string {
   if (!raw) return "";
-  const match = String(raw).match(AI_KEY_PATTERN);
+  const match = String(raw).match(GEMINI_API_KEY_PATTERN);
   return match?.[0] ?? "";
 }
 
