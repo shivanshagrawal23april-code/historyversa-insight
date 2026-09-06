@@ -1,52 +1,60 @@
 import { ExternalLink } from "lucide-react";
 import type { CuratedImage } from "@/lib/image-curator";
 
-/**
- * Adaptive editorial presentation for curated archival imagery.
- * The layout is chosen from how many images survived curation and their shape —
- * never a fixed grid, never padded.
- */
-
+/** Visual-first historical storytelling. Authentic archive material remains intact;
+ * type is composed as responsive editorial layers, never burned into the source image. */
 const ROLE_LABEL: Record<string, string> = {
   context: "Context",
   event: "The event",
-  development: "What followed",
-  consequence: "Consequence",
+  development: "What changed",
+  consequence: "The consequence",
 };
 
 function roleLabel(role: string): string {
-  const hit = Object.keys(ROLE_LABEL).find((k) => role.includes(k));
-  return hit ? ROLE_LABEL[hit]! : "Plate";
+  const hit = Object.keys(ROLE_LABEL).find((key) => role.includes(key));
+  return hit ? ROLE_LABEL[hit]! : "Archive plate";
 }
 
-function Plate({ img, tall }: { img: CuratedImage; tall?: boolean }) {
+function Plate({ img, hero, index }: { img: CuratedImage; hero?: boolean; index: number }) {
+  const plateTitle = img.plateTitle ?? img.concept ?? img.title;
+  const takeaway = img.takeaway ?? img.caption ?? img.description ?? "Open the collection record to inspect this visual evidence.";
   return (
-    <figure className="group">
-      <div className={`relative overflow-hidden border border-bronze/30 bg-ink/5 ${tall ? "aspect-[4/5]" : "aspect-[3/2]"}`}>
+    <figure className={hero ? "group relative overflow-hidden border border-gold/50 bg-ink shadow-[0_25px_60px_rgba(38,25,16,0.22)]" : "group relative overflow-hidden border border-bronze/45 bg-ink"}>
+      <div className={hero ? "relative min-h-[560px] sm:min-h-[640px] lg:min-h-[720px]" : "relative min-h-[380px] sm:min-h-[440px]"}>
         <img
           src={img.thumb}
           alt={img.caption ?? img.title}
-          loading="lazy"
-          className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
+          loading={hero ? "eager" : "lazy"}
+          className="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-[1.035]"
         />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/65 via-transparent to-ink/95" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,transparent_28%,rgba(20,13,9,0.35)_100%)]" />
         <span className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-parchment/10" />
+
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-5 sm:p-7">
+          <div className="max-w-[72%]">
+            <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-gold">{roleLabel(img.role)} · plate {String(index).padStart(2, "0")}</p>
+            {img.dateLabel && <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.18em] text-parchment/75">{img.dateLabel}</p>}
+          </div>
+          <span className="border border-gold/60 bg-ink/40 px-2 py-1 font-mono text-[9px] tracking-[0.18em] text-gold">HV</span>
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
+          <div className={hero ? "max-w-3xl" : "max-w-xl"}>
+            <p className="mb-3 font-mono text-[9px] uppercase tracking-[0.24em] text-gold/90">{img.category}</p>
+            <h3 className={hero ? "font-serif text-4xl leading-[0.9] text-parchment sm:text-6xl lg:text-7xl" : "font-serif text-3xl leading-[0.92] text-parchment sm:text-4xl"}>{plateTitle}</h3>
+            <p className={hero ? "mt-4 max-w-2xl font-serif text-lg leading-relaxed text-parchment/90 sm:text-xl" : "mt-3 font-serif text-base leading-relaxed text-parchment/90"}>{takeaway}</p>
+            <a
+              href={img.sourcePage}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 inline-flex items-center gap-1.5 border border-parchment/35 bg-ink/35 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.14em] text-parchment transition hover:border-gold hover:text-gold"
+            >
+              {img.credit ? "Collection: " + img.credit.slice(0, 42) : "Open collection record"} <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
       </div>
-      <figcaption className="mt-2.5 space-y-1">
-        <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-bronze-deep">
-          {roleLabel(img.role)} · {img.category}
-        </p>
-        <p className="font-serif text-[13.5px] leading-snug text-ink-2">{img.caption ?? img.title}</p>
-        <a
-          href={img.sourcePage}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 text-[10px] text-ink-muted hover:text-bronze-deep transition"
-        >
-          {img.credit ? img.credit.slice(0, 60) : "Wikimedia Commons"}
-          {img.licence ? ` · ${img.licence}` : ""}
-          <ExternalLink className="h-2.5 w-2.5" />
-        </a>
-      </figcaption>
     </figure>
   );
 }
@@ -54,8 +62,6 @@ function Plate({ img, tall }: { img: CuratedImage; tall?: boolean }) {
 export function VisualDossier({ images, title }: { images: CuratedImage[]; title?: string | undefined }) {
   if (!images.length) return null;
 
-  // A map can be essential context without being the cinematic cover. Prefer the
-  // strongest period-art / portrait / artifact / architecture plate as the hero.
   const hero = [...images].sort((a, b) => {
     const weight = (image: CuratedImage) => {
       const category = image.category.toLowerCase();
@@ -64,45 +70,22 @@ export function VisualDossier({ images, title }: { images: CuratedImage[]; title
     return weight(b) - weight(a);
   })[0]!;
   const rest = images.filter((image) => image.key !== hero.key);
-  const portraitHeavy = images.filter((i) => i.height > i.width).length > images.length / 2;
 
   return (
-    <section className="space-y-5 border-t border-ink/10 pt-7">
+    <section className="space-y-6 border-t border-ink/10 pt-7" aria-label="Visual historical story">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="eyebrow">Plates from the archive</p>
-        {title && <p className="font-mono text-[9.5px] uppercase tracking-widest text-ink-muted">{title}</p>}
+        <div>
+          <p className="eyebrow">The visual story</p>
+          <p className="mt-1 font-serif text-sm italic text-ink-muted">Read the history through its surviving images, objects, and records.</p>
+        </div>
+        {title && <p className="hidden max-w-[34%] text-right font-mono text-[9px] uppercase tracking-widest text-ink-muted sm:block">{title}</p>}
       </div>
 
-      {/* One image: cinematic hero */}
-      {images.length === 1 && <Plate img={hero!} />}
+      <Plate img={hero} hero index={1} />
 
-      {/* Two or three: asymmetric editorial pair / triptych */}
-      {images.length === 2 && (
-        <div className="grid sm:grid-cols-[1.35fr_1fr] gap-6 items-start">
-          {images.map((img) => (
-            <Plate key={img.key} img={img} tall={portraitHeavy} />
-          ))}
-        </div>
-      )}
-      {images.length === 3 && (
-        <div className="grid sm:grid-cols-3 gap-5 items-start">
-          {images.map((img, i) => (
-            <div key={img.key} className={i === 0 ? "sm:col-span-2" : ""}>
-              <Plate img={img} tall={i !== 0 && portraitHeavy} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Four or more: hero + museum sequence */}
-      {images.length >= 4 && (
-        <div className="space-y-6">
-          <Plate img={hero!} />
-          <div className={`grid gap-5 ${portraitHeavy ? "grid-cols-2 md:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
-            {rest.map((img) => (
-              <Plate key={img.key} img={img} tall={portraitHeavy} />
-            ))}
-          </div>
+      {rest.length > 0 && (
+        <div className="grid gap-5 md:grid-cols-2">
+          {rest.map((img, index) => <Plate key={img.key} img={img} index={index + 2} />)}
         </div>
       )}
     </section>

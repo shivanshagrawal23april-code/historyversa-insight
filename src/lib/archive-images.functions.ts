@@ -10,6 +10,9 @@ const BeatSchema = z.object({
   query: z.string().min(2).max(160),
   role: z.string().max(40).default("context"),
   caption: z.string().max(300).optional(),
+  plateTitle: z.string().max(120).optional(),
+  takeaway: z.string().max(300).optional(),
+  dateLabel: z.string().max(80).optional(),
 });
 
 const Input = z.object({
