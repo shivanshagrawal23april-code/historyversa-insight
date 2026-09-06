@@ -19,6 +19,39 @@ const Input = z.object({
   excludeKeys: z.array(z.string().min(1).max(300)).max(80).optional(),
 });
 
+function compactQuery(value: string) {
+  return value
+    .replace(/\b(vs\.?|versus|comparison|compare|or)\b/gi, " ")
+    .replace(/\b(the|a|an|of|for|with|and|from|to)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .slice(0, 8)
+    .join(" ");
+}
+
+function collectionTerm(category: string) {
+  const value = category.toLowerCase();
+  if (/(map|route|geograph)/.test(value)) return "historical map";
+  if (/(document|manuscript|archive|text)/.test(value)) return "manuscript";
+  if (/(artifact|object|coin|material)/.test(value)) return "museum artifact";
+  if (/(portrait|person|figure)/.test(value)) return "portrait painting";
+  if (/(architecture|site|place|ruin)/.test(value)) return "historical architecture";
+  return "historical painting";
+}
+
+/** A model's beautiful but verbose prompt is not necessarily a good archive
+ * query. Search each visual beat with an exact phrase plus a short collection
+ * vocabulary variant; pool the results under the original beat for curation. */
+function searchPlan(beat: VisualBeat, subject?: string) {
+  const term = collectionTerm(beat.category);
+  return [...new Set([
+    beat.query.trim().toLowerCase(),
+    `${compactQuery(beat.concept)} ${term}`.trim().toLowerCase(),
+    `${compactQuery(subject ?? "")} ${term}`.trim().toLowerCase(),
+  ].filter((query) => query.split(" ").length >= 2))].slice(0, 3);
+}
+
 /**
  * Public visual-research endpoint. It deliberately has no sign-in dependency:
  * HistoryVerse's public Explorer must always be able to source its own plates.
@@ -29,15 +62,26 @@ export const curateVisuals = createServerFn({ method: "POST" })
   .validator((d) => Input.parse(d))
   .handler(async ({ data }): Promise<CuratedImage[]> => {
     const { searchCommons } = await import("@/lib/archive-images.server");
-    const queries = [...new Set(data.beats.map((beat) => beat.query.trim().toLowerCase()))];
-    const pools = new Map<string, ArchiveImage[]>();
+    const beats: VisualBeat[] = data.beats.map((beat) => ({ ...beat, query: beat.query.trim().toLowerCase() }));
+    const pools = new Map(beats.map((beat) => [beat.query, [] as ArchiveImage[]]));
+    const targetsByQuery = new Map<string, string[]>();
+
+    for (const beat of beats) {
+      for (const query of searchPlan(beat, data.subject)) {
+        targetsByQuery.set(query, [...new Set([...(targetsByQuery.get(query) ?? []), beat.query])]);
+      }
+    }
 
     const retrieved: Array<{ query: string; images: ArchiveImage[] }> = [];
-    for (const [index, query] of queries.entries()) {
-      retrieved.push({ query, images: await searchCommons(query, 24) });
-      if (index < queries.length - 1) await new Promise((resolve) => setTimeout(resolve, 280));
+    for (const [index, query] of [...targetsByQuery.keys()].entries()) {
+      retrieved.push({ query, images: await searchCommons(query, 30) });
+      if (index < targetsByQuery.size - 1) await new Promise((resolve) => setTimeout(resolve, 240));
     }
-    for (const { query, images } of retrieved) pools.set(query, images);
+    for (const { query, images } of retrieved) {
+      for (const target of targetsByQuery.get(query) ?? []) {
+        pools.set(target, [...(pools.get(target) ?? []), ...images]);
+      }
+    }
     console.info("[HistoryVerse visual archive] retrieved", retrieved.map(({ query, images }) => ({ query, count: images.length })));
 
     const now = Date.now();
@@ -48,7 +92,6 @@ export const curateVisuals = createServerFn({ method: "POST" })
       created_at: new Date(now - index).toISOString(),
     })));
 
-    const beats: VisualBeat[] = data.beats.map((beat) => ({ ...beat, query: beat.query.trim().toLowerCase() }));
     const selected = curate(beats, pools, {
       subject: data.subject,
       memory,
