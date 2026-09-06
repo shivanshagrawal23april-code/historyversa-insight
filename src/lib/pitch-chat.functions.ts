@@ -78,6 +78,7 @@ function buildSources(metadata?: GroundingMetadata): { sources: GroundedSource[]
     const title = chunk.web?.title?.trim() || new URL(url).hostname.replace(/^www\./, "");
     let sourceIndex = sources.findIndex((source) => source.url === url);
     if (sourceIndex < 0) {
+      if (sources.length >= 8) continue;
       sourceIndex = sources.length;
       sources.push({
         title,
@@ -89,7 +90,7 @@ function buildSources(metadata?: GroundingMetadata): { sources: GroundedSource[]
     }
     chunkToSource.set(index, sourceIndex + 1);
   }
-  return { sources: sources.slice(0, 8), chunkToSource };
+  return { sources, chunkToSource };
 }
 
 function attachResearchContext(reply: string, metadata?: GroundingMetadata) {
