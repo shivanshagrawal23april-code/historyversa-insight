@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import ReactMarkdown from "react-markdown";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 import { detectEntities, entityAsk, kindLabel, segmentText, type Entity } from "@/data/entity-index";
+import type { ContextSource } from "@/lib/answer-context";
 
 /** Lets nested entity mentions fire a new inquiry in the surrounding conversation. */
 const AskContext = createContext<((q: string) => void) | null>(null);
@@ -46,39 +47,60 @@ function EntityMention({ entity, children }: { entity: Entity; children: ReactNo
   );
 }
 
-/** Recursively make every text run inside rendered markdown entity-aware. */
-function interactive(children: ReactNode): ReactNode {
+/** Recursively make every text run inside rendered markdown entity-aware.
+ * Grounded citation markers are injected server-side from Gemini grounding metadata,
+ * so a click always opens the actual page returned by the research provider. */
+function entityInteractive(text: string): ReactNode {
+  const segs = segmentText(text);
+  if (segs.length === 1 && !segs[0]!.entity) return text;
+  return segs.map((part, i) =>
+    part.entity ? (
+      <EntityMention key={i} entity={part.entity}>{part.text}</EntityMention>
+    ) : <span key={i}>{part.text}</span>,
+  );
+}
+
+function interactive(children: ReactNode, sources: ContextSource[]): ReactNode {
   if (typeof children === "string") {
-    const segs = segmentText(children);
-    if (segs.length === 1 && !segs[0]!.entity) return children;
-    return segs.map((s, i) =>
-      s.entity ? (
-        <EntityMention key={i} entity={s.entity}>
-          {s.text}
-        </EntityMention>
-      ) : (
-        <span key={i}>{s.text}</span>
-      ),
-    );
+    return children.split(/(\[\[cite:\d+\]\])/g).map((part, index) => {
+      const hit = part.match(/^\[\[cite:(\d+)\]\]$/);
+      if (!hit) return <span key={index}>{entityInteractive(part)}</span>;
+      const number = Number(hit[1]);
+      const source = sources[number - 1];
+      if (!source) return null;
+      return (
+        <a
+          key={index}
+          href={source.url}
+          target="_blank"
+          rel="noreferrer"
+          title={source.title}
+          aria-label={`Open source ${number}: ${source.title}`}
+          className="mx-0.5 inline-flex min-w-4 items-center justify-center rounded-sm border border-bronze/35 bg-parchment-3 px-1 font-mono text-[10px] leading-4 text-bronze-deep no-underline transition hover:border-bronze hover:bg-gold/15"
+        >[{number}]</a>
+      );
+    });
   }
-  if (Array.isArray(children)) return children.map((c, i) => <span key={i}>{interactive(c)}</span>);
+  if (Array.isArray(children)) return children.map((child, index) => <span key={index}>{interactive(child, sources)}</span>);
   return children;
 }
 
-const COMPONENTS = {
-  p: ({ children }: { children?: ReactNode }) => <p>{interactive(children)}</p>,
-  li: ({ children }: { children?: ReactNode }) => <li>{interactive(children)}</li>,
-  td: ({ children }: { children?: ReactNode }) => <td>{interactive(children)}</td>,
-  strong: ({ children }: { children?: ReactNode }) => <strong>{interactive(children)}</strong>,
-  em: ({ children }: { children?: ReactNode }) => <em>{interactive(children)}</em>,
-  h2: ({ children }: { children?: ReactNode }) => <h2>{interactive(children)}</h2>,
-  h3: ({ children }: { children?: ReactNode }) => <h3>{interactive(children)}</h3>,
-};
+function markdownComponents(sources: ContextSource[]) {
+  return {
+    p: ({ children }: { children?: ReactNode }) => <p>{interactive(children, sources)}</p>,
+    li: ({ children }: { children?: ReactNode }) => <li>{interactive(children, sources)}</li>,
+    td: ({ children }: { children?: ReactNode }) => <td>{interactive(children, sources)}</td>,
+    strong: ({ children }: { children?: ReactNode }) => <strong>{interactive(children, sources)}</strong>,
+    em: ({ children }: { children?: ReactNode }) => <em>{interactive(children, sources)}</em>,
+    h2: ({ children }: { children?: ReactNode }) => <h2>{interactive(children, sources)}</h2>,
+    h3: ({ children }: { children?: ReactNode }) => <h3>{interactive(children, sources)}</h3>,
+  };
+}
 
-export function HistoricalMarkdown({ children }: { children: string }) {
+export function HistoricalMarkdown({ children, sources = [] }: { children: string; sources?: ContextSource[] }) {
   return (
     <div className="markdown-body">
-      <ReactMarkdown components={COMPONENTS}>{children}</ReactMarkdown>
+      <ReactMarkdown components={markdownComponents(sources)}>{children}</ReactMarkdown>
     </div>
   );
 }
