@@ -28,6 +28,9 @@ export type VisualBeat = {
   query: string;
   role: string;
   caption?: string | undefined;
+  plateTitle?: string | undefined;
+  takeaway?: string | undefined;
+  dateLabel?: string | undefined;
 };
 
 export type CuratedImage = ArchiveImage & {
@@ -35,6 +38,9 @@ export type CuratedImage = ArchiveImage & {
   category: string;
   role: string;
   caption?: string | undefined;
+  plateTitle?: string | undefined;
+  takeaway?: string | undefined;
+  dateLabel?: string | undefined;
   score: number;
 };
 
@@ -143,6 +149,9 @@ export function curate(
           category: beat.category,
           role: (beat.role || "context").toLowerCase(),
           caption: beat.caption,
+          plateTitle: beat.plateTitle,
+          takeaway: beat.takeaway,
+          dateLabel: beat.dateLabel,
           score: s,
         };
       }
