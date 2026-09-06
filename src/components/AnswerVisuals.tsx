@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { curateVisuals } from "@/lib/archive-images.functions";
@@ -6,9 +6,29 @@ import type { ContextVisual } from "@/lib/answer-context";
 import type { CuratedImage } from "@/lib/image-curator";
 import { VisualDossier } from "@/components/VisualDossier";
 
-/** Browser-session memory makes a plate ineligible once the reader has seen it.
- * This intentionally survives new questions but disappears on a full refresh. */
-const seenPlateKeys = new Set<string>();
+/** Anonymous-reader fallback: visual identity survives refreshes and future visits
+ * on this browser. When Supabase becomes healthy, this same contract can be
+ * synchronised to the reader's durable profile without allowing a repeat. */
+const VISUAL_MEMORY_KEY = "historyverse:seen-archive-plates:v1";
+
+function loadSeenPlates(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value = JSON.parse(window.localStorage.getItem(VISUAL_MEMORY_KEY) ?? "[]");
+    return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string").slice(-10_000) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSeenPlates(keys: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(VISUAL_MEMORY_KEY, JSON.stringify([...new Set(keys)].slice(-10_000)));
+  } catch {
+    // A full storage quota must not prevent the answer from rendering.
+  }
+}
 
 /** TanStack Start returns the array directly. The unwrapping below also accepts
  * the standard RPC envelopes used by adapters/proxies, so a transport wrapper
@@ -43,6 +63,7 @@ export function AnswerVisuals({
   subject?: string | undefined;
 }) {
   const run = useServerFn(curateVisuals);
+  const [seenPlateKeys, setSeenPlateKeys] = useState<string[]>(loadSeenPlates);
   const { data, isLoading } = useQuery({
     queryKey: ["research-visuals", cacheKey],
     enabled: visuals.length > 0,
@@ -54,14 +75,19 @@ export function AnswerVisuals({
         subject,
         beats: visuals.slice(0, 6),
         max: Math.min(5, Math.max(3, visuals.length)),
-        excludeKeys: [...seenPlateKeys],
+        excludeKeys: seenPlateKeys,
       },
     }),
   });
   const images = useMemo(() => unwrapImages(data), [data]);
 
   useEffect(() => {
-    images.forEach((image) => seenPlateKeys.add(image.key));
+    if (!images.length) return;
+    setSeenPlateKeys((previous) => {
+      const next = [...new Set([...previous, ...images.map((image) => image.key)])];
+      persistSeenPlates(next);
+      return next;
+    });
   }, [images]);
 
   if (!visuals.length) return null;

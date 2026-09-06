@@ -17,11 +17,15 @@ const PitchChatInput = z.object({
 function systemPrompt(input: z.infer<typeof PitchChatInput>) {
   const language = /[\u0900-\u097F]/.test(input.message) ? "Hindi" : "English";
   const depth = input.answerDepth === "quick" ? "concise, roughly 150–300 words" : "substantive but focused, normally 600–1,100 words";
-  const base = `You are HistoryVerse, a rigorous and engaging research historian. Answer the user's exact question directly.\n\nRules:\n- Write in ${language}.\n- Be ${depth}.\n- Start with the answer, not generic background.\n- Use concrete dates, people, places and causal mechanisms when relevant.\n- Distinguish established fact from interpretation and counterfactual inference.\n- Never invent quotations, sources, URLs, statistics or certainty.\n- If the question contains a false premise, correct it briefly and answer.\n- Use readable markdown.\n- Never mention authentication, Supabase, databases, schema caches, infrastructure or internal errors.
-- After the visible answer, append a machine-only visual brief exactly as [[CONTEXT]] followed by valid compact JSON and then [[/CONTEXT]]. The JSON must contain a "visuals" array with 3–5 genuinely different historical visual concepts for this exact inquiry. Each item needs concept, category, era (when known), query, role and caption.
-- Make the visual set multidisciplinary and non-repetitive: favour a mix selected only when relevant from historical maps, primary documents or manuscripts, material culture/artifacts, architecture or archaeological sites, portraits, period paintings/prints, scientific or university collections, and museum/archive holdings. Do not repeat one subject, one artwork, or one image type.
+  const base = `You are HistoryVerse, a rigorous and engaging research historian. Answer the user's exact question directly.\n\nRules:\n- Write in ${language}.\n- Be ${depth}.\n- Start with the answer, not generic background.\n- Use concrete dates, people, places and causal mechanisms when relevant.\n- Distinguish established fact from interpretation and counterfactual inference.\n- Never invent quotations, sources, URLs, statistics or certainty.\n- If the question contains a false premise, correct it briefly and answer.\n- Use readable markdown with an editorial historical voice: precise, vivid, and never generic.
+- Never mention authentication, Supabase, databases, schema caches, infrastructure or internal errors.
+- The visible answer must open in this order: a short provocative # title; a 2–3 sentence Summary; a bold **Why this matters** line; and a short **Today I learned** insight. Then use clear sections such as Full story, Timeline, Evidence and uncertainty, What historians debate, and Explore this yourself.
+- Put grounded citations close to the claims they support; citation markers are added by the research system, so do not invent source numbers or URLs in the prose.
+- Under "Explore this yourself", give exactly 3–5 thoughtful follow-up questions, each as a markdown bullet.
+- After the visible answer, append a machine-only context envelope exactly as [[CONTEXT]] followed by valid compact JSON and then [[/CONTEXT]]. Include headline, summary, whyThisMatters, todayILearned, timeline (3–8 entries with year and label), next (3–5 {label,question} items), and a "visuals" array with 3–6 genuinely different historical visual concepts for this exact inquiry. Each visual needs concept, category, era (when known), query, role and caption.
+- Make the visual set multidisciplinary and non-repetitive: favour a context map, then a person/place/artifact, then an event/document, then a consequence when relevant. Prefer period art, manuscripts, maps, artifacts, and museum/archive holdings. Do not repeat one subject, one artwork, or one image type.
 - Each visual query must be a precise search phrase suitable for a public museum/archive image collection. Do not put image URLs, invented citations, credits, licences or generic stock-photo terms in the JSON.
-- The visual brief is hidden from the reader; do not introduce or explain it in prose.
+- The context envelope is hidden from the reader; do not introduce or explain it in prose.
 `;
 
   if (input.mode === "figure") {
@@ -36,12 +40,86 @@ function systemPrompt(input: z.infer<typeof PitchChatInput>) {
   return `${base}\n\nHistorical explorer mode. Make the answer useful to a curious learner: direct answer first, then only the context needed to understand why it matters.`;
 }
 
+type GroundingChunk = { web?: { uri?: string; title?: string } };
+type GroundingSupport = { segment?: { endIndex?: number }; groundingChunkIndices?: number[] };
+type GroundingMetadata = { groundingChunks?: GroundingChunk[]; groundingSupports?: GroundingSupport[] };
 type GeminiPayload = {
   candidates?: Array<{
     content?: { parts?: Array<{ text?: string }> };
-    groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> };
+    groundingMetadata?: GroundingMetadata;
   }>;
 };
+
+type GroundedSource = { title: string; url: string; publisher?: string; kind: string; supports: string; verification: string };
+
+function sourceKind(url: string) {
+  const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+  if (/(\.gov|archives?\.|loc\.gov|nationalarchives)/.test(host)) return "Archive or public record";
+  if (/(museum|metmuseum|britishmuseum|rijksmuseum)/.test(host)) return "Museum collection";
+  if (/\.edu$|\.ac\./.test(host)) return "University research";
+  return "Research source";
+}
+
+function isDirectPage(url: string) {
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname !== "/" || Boolean(parsed.search || parsed.hash);
+  } catch {
+    return false;
+  }
+}
+
+function buildSources(metadata?: GroundingMetadata): { sources: GroundedSource[]; chunkToSource: Map<number, number> } {
+  const sources: GroundedSource[] = [];
+  const chunkToSource = new Map<number, number>();
+  for (const [index, chunk] of (metadata?.groundingChunks ?? []).entries()) {
+    const url = chunk.web?.uri?.trim() ?? "";
+    if (!/^https?:\/\//i.test(url) || !isDirectPage(url)) continue;
+    const title = chunk.web?.title?.trim() || new URL(url).hostname.replace(/^www\./, "");
+    let sourceIndex = sources.findIndex((source) => source.url === url);
+    if (sourceIndex < 0) {
+      if (sources.length >= 8) continue;
+      sourceIndex = sources.length;
+      sources.push({
+        title,
+        url,
+        kind: sourceKind(url),
+        supports: "This source was used to ground the nearby claim. Open the direct page to inspect its passage and context.",
+        verification: "Direct page linked; a page or section locator was not independently verified.",
+      });
+    }
+    chunkToSource.set(index, sourceIndex + 1);
+  }
+  return { sources, chunkToSource };
+}
+
+function attachResearchContext(reply: string, metadata?: GroundingMetadata) {
+  const { sources, chunkToSource } = buildSources(metadata);
+  let cited = reply;
+
+  const insertions = (metadata?.groundingSupports ?? [])
+    .map((support) => {
+      const ids = [...new Set((support.groundingChunkIndices ?? []).map((i) => chunkToSource.get(i)).filter((i): i is number => typeof i === "number"))];
+      return { end: support.segment?.endIndex, marker: ids.length ? ids.map((id) => "[[" + "cite:" + id + "]]").join("") : "" };
+    })
+    .filter((item): item is { end: number; marker: string } => typeof item.end === "number" && item.end > 0 && Boolean(item.marker))
+    .sort((a, b) => b.end - a.end);
+
+  for (const item of insertions) {
+    if (item.end <= cited.length) cited = cited.slice(0, item.end) + item.marker + cited.slice(item.end);
+  }
+
+  if (!sources.length) cited = cited.replace(/\[\[cite:\d+\]\]/g, "");
+  const block = /\[\[CONTEXT\]\]\s*([\s\S]*?)(?:\[\[\/CONTEXT\]\]|$)/i;
+  const match = cited.match(block);
+  let context: Record<string, unknown> = {};
+  if (match) {
+    try { context = JSON.parse((match[1] ?? "").trim()) as Record<string, unknown>; } catch { context = {}; }
+  }
+  context.sources = sources;
+  const envelope = "[[CONTEXT]]" + JSON.stringify(context) + "[[/CONTEXT]]";
+  return match ? cited.replace(block, envelope) : cited.trimEnd() + "\n\n" + envelope;
+}
 
 async function requestGemini(input: z.infer<typeof PitchChatInput>, useSearch: boolean) {
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
@@ -78,15 +156,7 @@ async function generate(input: z.infer<typeof PitchChatInput>) {
       let reply = candidate?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
       if (!reply) continue;
 
-      const grounded = (candidate?.groundingMetadata?.groundingChunks ?? [])
-        .map((chunk) => ({ url: chunk.web?.uri?.trim() ?? "", title: chunk.web?.title?.trim() ?? "" }))
-        .filter((source) => /^https?:\/\//i.test(source.url))
-        .filter((source, index, all) => all.findIndex((other) => other.url === source.url) === index)
-        .slice(0, 6);
-
-      if (grounded.length && !/\n#{1,4}\s*Sources\b/i.test(reply)) {
-        reply += `\n\n### Verified sources\n${grounded.map((source) => `- [${(source.title || source.url).replace(/[\[\]()]/g, "")}](${source.url})`).join("\n")}`;
-      }
+      reply = attachResearchContext(reply, candidate?.groundingMetadata);
       return { reply, model };
     }
 

@@ -8,7 +8,17 @@ export type ContextTimelineEntry = { year: string; label: string; note?: string 
 export type ContextPlace = { name: string; lat: number; lng: number; year?: string | undefined; note?: string | undefined };
 export type ContextLink = { name: string; why?: string | undefined; when?: string | undefined };
 export type ContextNext = { label: string; question: string };
-export type ContextSource = { title: string; url: string; publisher?: string | undefined; kind?: string | undefined; supports?: string | undefined };
+export type ContextSource = {
+  title: string;
+  url: string;
+  publisher?: string | undefined;
+  author?: string | undefined;
+  year?: string | undefined;
+  kind?: string | undefined;
+  locator?: string | undefined;
+  supports?: string | undefined;
+  verification?: string | undefined;
+};
 export type ContextAssumption = { label: string; text: string; confidence?: string | undefined };
 export type ContextDiscovery = { name: string; kind: string };
 /** A visual concept the answer asks the archive for — see image-curator. */
@@ -24,6 +34,10 @@ export type ContextVisual = {
 export type AnswerContext = {
   subject?: string | undefined;
   lens?: string | undefined;
+  headline?: string | undefined;
+  summary?: string | undefined;
+  whyThisMatters?: string | undefined;
+  todayILearned?: string | undefined;
   timeline: ContextTimelineEntry[];
   map: { why?: string | undefined; span?: string | undefined; places: ContextPlace[] } | null;
   people: ContextLink[];
@@ -148,7 +162,17 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
       const title = str(o.title) ?? str(o.name);
       const url = str(o.url) ?? str(o.href);
       if (!title || !url || !/^https?:\/\//i.test(url)) return null;
-      return { title, url, publisher: str(o.publisher) ?? str(o.credit), kind: str(o.kind), supports: str(o.supports) ?? str(o.relevance) };
+      return {
+        title,
+        url,
+        publisher: str(o.publisher) ?? str(o.credit),
+        author: str(o.author),
+        year: str(o.year),
+        kind: str(o.kind),
+        locator: str(o.locator) ?? str(o.page) ?? str(o.chapter),
+        supports: str(o.supports) ?? str(o.relevance),
+        verification: str(o.verification),
+      };
     })
     .filter((x): x is ContextSource => !!x)
     .slice(0, 8);
@@ -187,6 +211,10 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
     context: {
       subject: str(json.subject),
       lens: str(json.lens),
+      headline: str(json.headline) ?? str(json.title),
+      summary: str(json.summary),
+      whyThisMatters: str(json.whyThisMatters) ?? str(json.why_this_matters),
+      todayILearned: str(json.todayILearned) ?? str(json.today_i_learned),
       timeline,
       map: places.length >= 2 ? { why: str(mapRaw?.why), span: str(mapRaw?.span), places } : null,
       people: links(json.people),
