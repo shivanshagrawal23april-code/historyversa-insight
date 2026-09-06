@@ -54,7 +54,16 @@ function Plate({ img, tall }: { img: CuratedImage; tall?: boolean }) {
 export function VisualDossier({ images, title }: { images: CuratedImage[]; title?: string | undefined }) {
   if (!images.length) return null;
 
-  const [hero, ...rest] = images;
+  // A map can be essential context without being the cinematic cover. Prefer the
+  // strongest period-art / portrait / artifact / architecture plate as the hero.
+  const hero = [...images].sort((a, b) => {
+    const weight = (image: CuratedImage) => {
+      const category = image.category.toLowerCase();
+      return image.score + (/(painting|portrait|artifact|architecture|sculpture)/.test(category) ? 1.6 : 0) - (/(map|document)/.test(category) ? 0.35 : 0);
+    };
+    return weight(b) - weight(a);
+  })[0]!;
+  const rest = images.filter((image) => image.key !== hero.key);
   const portraitHeavy = images.filter((i) => i.height > i.width).length > images.length / 2;
 
   return (
