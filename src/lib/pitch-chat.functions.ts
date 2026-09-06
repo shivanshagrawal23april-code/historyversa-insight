@@ -41,7 +41,7 @@ function systemPrompt(input: z.infer<typeof PitchChatInput>) {
 }
 
 type GroundingChunk = { web?: { uri?: string; title?: string } };
-type GroundingSupport = { segment?: { endIndex?: number }; groundingChunkIndices?: number[] };
+type GroundingSupport = { segment?: { endIndex?: number; text?: string }; groundingChunkIndices?: number[] };
 type GroundingMetadata = { groundingChunks?: GroundingChunk[]; groundingSupports?: GroundingSupport[] };
 type GeminiPayload = {
   candidates?: Array<{
@@ -100,6 +100,11 @@ function attachResearchContext(reply: string, metadata?: GroundingMetadata) {
   const insertions = (metadata?.groundingSupports ?? [])
     .map((support) => {
       const ids = [...new Set((support.groundingChunkIndices ?? []).map((i) => chunkToSource.get(i)).filter((i): i is number => typeof i === "number"))];
+      const excerpt = support.segment?.text?.replace(/\s+/g, " ").trim();
+      for (const id of ids) {
+        const source = sources[id - 1];
+        if (source && excerpt) source.supports = `Claim checked here: “${excerpt.slice(0, 300)}”`;
+      }
       return { end: support.segment?.endIndex, marker: ids.length ? ids.map((id) => "[[" + "cite:" + id + "]]").join("") : "" };
     })
     .filter((item): item is { end: number; marker: string } => typeof item.end === "number" && item.end > 0 && Boolean(item.marker))
