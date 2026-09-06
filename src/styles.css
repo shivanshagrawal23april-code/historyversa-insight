@@ -355,3 +355,12 @@
 .editorial-hero--research::before { content: ""; position: absolute; inset: 12% 7%; border: 1px solid rgba(213, 174, 93, 0.16); pointer-events: none; }
 .editorial-archive-plates { border-top: 1px solid rgba(54, 43, 30, 0.12); margin-top: 2.25rem; }
 .editorial-archive-plates figure a { text-decoration: underline; text-underline-offset: 3px; }
+
+
+/* Visual-first answer mode: archive plates take the canvas; research is a deliberate second layer. */
+.editorial-dossier__body--visual { display: block; max-width: 1400px; margin: 0 auto; }
+.editorial-paper--visual { max-width: 1320px; margin: 0 auto; }
+.editorial-paper--visual .visual-spread { margin-top: 0; }
+@media (min-width: 1024px) {
+  .editorial-dossier__body--visual { padding: 1.5rem; }
+}
