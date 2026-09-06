@@ -29,6 +29,9 @@ export type ContextVisual = {
   query: string;
   role: string;
   caption?: string | undefined;
+  plateTitle?: string | undefined;
+  takeaway?: string | undefined;
+  dateLabel?: string | undefined;
 };
 
 export type AnswerContext = {
@@ -201,6 +204,9 @@ export function parseAnswer(content: string): { body: string; context: AnswerCon
         query,
         role: (str(o.role) ?? "context").toLowerCase(),
         caption: str(o.caption) ?? str(o.why),
+        plateTitle: str(o.plateTitle) ?? str(o.plate_title) ?? str(o.title),
+        takeaway: str(o.takeaway) ?? str(o.fact) ?? str(o.insight),
+        dateLabel: str(o.dateLabel) ?? str(o.date_label) ?? str(o.date) ?? str(o.era),
       };
     })
     .filter((x): x is ContextVisual => !!x)
