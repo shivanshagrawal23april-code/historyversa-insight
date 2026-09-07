@@ -37,6 +37,21 @@ function queryFor(entity: Entity, n: number) {
   return `${entity.label} ${endings[n % endings.length]}`;
 }
 
+function questionAnchors(question: string) {
+  const aliases: Record<string, string> = { roman: "rome", romans: "rome", rome: "rome", greek: "greece", greece: "greece" };
+  const ignored = new Set(["what", "when", "where", "which", "why", "how", "with", "from", "that", "this", "have", "does", "did", "were", "was", "became", "become", "powerful", "history", "historical"]);
+  return [...new Set(question.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 3 && !ignored.has(word)).map((word) => aliases[word] ?? word))];
+}
+
+function relevantVisuals(visuals: ContextVisual[], question: string) {
+  const anchors = questionAnchors(question);
+  if (!anchors.length) return visuals;
+  return visuals.filter((visual) => {
+    const text = `${visual.concept} ${visual.query} ${visual.caption ?? ""}`.toLowerCase();
+    return anchors.some((anchor) => text.includes(anchor) || (anchor === "rome" && /roman|rome/.test(text)) || (anchor === "greece" && /greek|greece/.test(text)));
+  });
+}
+
 function fallbackVisuals(question: string, entities: Entity[]): ContextVisual[] {
   const subject = question.replace(/[?!.]+$/g, "").trim();
   const base: ContextVisual[] = [{
@@ -119,6 +134,9 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
   const derived = useMemo(() => {
     const parsed = parseAnswer(content);
     const entities = detectEntities(parsed.body, 10);
+    const modelVisuals = parsed.context.visuals;
+    const relatedVisuals = relevantVisuals(modelVisuals, question);
+    const visuals = relatedVisuals.length >= Math.min(2, modelVisuals.length) ? relatedVisuals : fallbackVisuals(question, entities);
     return {
       body: parsed.body,
       entities,
@@ -127,7 +145,7 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
       whyThisMatters: parsed.context.whyThisMatters,
       todayILearned: parsed.context.todayILearned,
       sources: parsed.context.sources,
-      visuals: parsed.context.visuals.length ? parsed.context.visuals : fallbackVisuals(question, entities),
+      visuals,
       followUps: parsed.context.next.length
         ? parsed.context.next.map((item) => item.question)
         : [...new Set(entities.slice(0, 4).map((entity) => entityAsk(entity)))],
