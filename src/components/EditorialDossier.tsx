@@ -15,6 +15,13 @@ type EditorialDossierProps = {
 
 const MARKDOWN_LINK = /\[([^\]]+)\]\([^\)]+\)/g;
 
+function editorialHeadline(headline: string | undefined, summary: string | undefined, question: string) {
+  const candidate = headline?.trim() ?? "";
+  if (candidate && !/^(how|why|what|when|where|who)\b/i.test(candidate)) return candidate;
+  const hook = (summary ?? "").replace(/\s+/g, " ").trim().split(/\s+/).slice(0, 5).join(" ");
+  return hook.length >= 10 ? hook : question;
+}
+
 function readableText(content: string) {
   return content
     .replace(MARKDOWN_LINK, "$1")
@@ -156,7 +163,7 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
     return {
       body: parsed.body,
       entities,
-      headline: parsed.context.headline ?? question,
+      headline: editorialHeadline(parsed.context.headline, parsed.context.summary, question),
       summary: parsed.context.summary ?? fieldNote(parsed.body),
       whyThisMatters: parsed.context.whyThisMatters,
       todayILearned: parsed.context.todayILearned,
