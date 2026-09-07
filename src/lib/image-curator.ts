@@ -84,7 +84,11 @@ function matchesAnchor(img: ArchiveImage, beat: VisualBeat, subject?: string) {
   const anchors = meaningfulTokens(`${beat.concept} ${subject ?? ""}`);
   if (!anchors.length) return true;
   const file = new Set(meaningfulTokens(`${img.title} ${img.description ?? ""}`));
-  return anchors.some((anchor) => file.has(anchor));
+  const matches = anchors.filter((anchor) => file.has(anchor)).length;
+  // Maps and architectural photographs often mention a country but not the
+  // actual historical subject. They must match two subject anchors to appear.
+  const isContextual = /\b(map|atlas|architecture|building|palace|fort|city)\b/i.test(`${img.title} ${img.description ?? ""}`);
+  return matches >= (isContextual && anchors.length >= 2 ? 2 : 1);
 }
 
 function hasPremiumVisualSignal(img: ArchiveImage) {
