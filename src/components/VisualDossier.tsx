@@ -2,10 +2,10 @@ import { ExternalLink } from "lucide-react";
 import type { CuratedImage } from "@/lib/image-curator";
 
 const ROLE_LABEL: Record<string, string> = {
-  context: "Context",
-  event: "The event",
-  development: "What changed",
-  consequence: "The consequence",
+  context: "Before the turning point",
+  event: "The turning point",
+  development: "The system at work",
+  consequence: "What it changed",
 };
 
 function roleLabel(role: string): string {
@@ -13,68 +13,84 @@ function roleLabel(role: string): string {
   return hit ? ROLE_LABEL[hit]! : "Archive plate";
 }
 
-/** The image is the product. Copy is deliberately limited to a museum-label
- * hierarchy: a title, a date, and one restrained factual line. */
-function Plate({ img, hero, index }: { img: CuratedImage; hero?: boolean; index: number }) {
-  const title = img.plateTitle ?? img.concept ?? img.title;
-  const fact = (img.takeaway ?? img.caption ?? "").replace(/\s+/g, " ").trim().slice(0, hero ? 150 : 108);
-  return (
-    <figure className="group relative overflow-hidden bg-ink">
-      <div className={hero ? "relative h-[76svh] min-h-[520px] max-h-[760px]" : "relative h-[58svh] min-h-[360px] max-h-[540px]"}>
-        <img
-          src={img.thumb}
-          alt={img.caption ?? img.title}
-          loading={hero ? "eager" : "lazy"}
-          className="absolute inset-0 h-full w-full object-cover transition duration-[1400ms] group-hover:scale-[1.025]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-ink/35 via-transparent to-ink/80" />
-        <div className="pointer-events-none absolute inset-[7px] border border-parchment/20" />
+function credits(img: CuratedImage) {
+  return [img.credit, img.licence].filter(Boolean).join(" · ") || "Collection record";
+}
 
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-5 sm:p-7">
-          <div className="font-mono text-[8px] uppercase tracking-[0.26em] text-parchment/75">
-            <span className="text-gold">{roleLabel(img.role)}</span> / {String(index).padStart(2, "0")}
-            {img.dateLabel && <span className="ml-3 text-parchment/65">{img.dateLabel}</span>}
-          </div>
-          <a href={img.sourcePage} target="_blank" rel="noreferrer" aria-label={"Open source: " + img.title} className="text-parchment/70 transition hover:text-gold">
+/** A single image-led editorial poster. The reader sees the art first; the
+ * historical title and one verified idea live inside the image composition. */
+function HeroPoster({ image, headline }: { image: CuratedImage; headline?: string }) {
+  const title = headline ?? image.plateTitle ?? image.concept ?? image.title;
+  const fact = (image.takeaway ?? image.caption ?? "").replace(/\s+/g, " ").trim().slice(0, 180);
+
+  return (
+    <figure className="relative isolate overflow-hidden border border-gold/45 bg-ink shadow-[0_30px_80px_-35px_rgba(25,16,7,.92)]">
+      <div className="relative h-[82svh] min-h-[560px] max-h-[900px]">
+        <img
+          src={image.thumb}
+          alt={image.caption ?? image.title}
+          loading="eager"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_35%,transparent_0%,rgba(17,12,7,.18)_38%,rgba(12,9,6,.86)_100%)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/25 to-transparent" />
+        <div className="pointer-events-none absolute inset-[10px] border border-gold/35 sm:inset-[16px]" />
+
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-7 sm:p-10">
+          <p className="max-w-[65%] font-mono text-[8px] uppercase tracking-[0.27em] text-parchment/75">
+            <span className="text-gold">{roleLabel(image.role)}</span>
+            {image.dateLabel && <span className="ml-3 text-parchment/60">{image.dateLabel}</span>}
+          </p>
+          <a href={image.sourcePage} target="_blank" rel="noreferrer" aria-label={"Open source: " + image.title} className="grid h-8 w-8 place-items-center border border-gold/45 text-gold transition hover:bg-gold hover:text-ink">
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-9 lg:p-11">
-          <div className={hero ? "max-w-2xl" : "max-w-md"}>
-            <h3 className={hero ? "font-serif text-3xl leading-[0.9] tracking-[-0.02em] text-parchment sm:text-5xl" : "font-serif text-2xl leading-[0.95] text-parchment sm:text-3xl"}>{title}</h3>
-            {fact && <p className="mt-3 max-w-xl font-serif text-sm leading-relaxed text-parchment/85 sm:text-[15px]">{fact}</p>}
-            <p className="mt-3 font-mono text-[8px] uppercase tracking-[0.17em] text-parchment/55">{img.credit ? img.credit.slice(0, 80) : "Collection record"}{img.licence ? " · " + img.licence : ""}</p>
+        <figcaption className="absolute inset-x-0 bottom-0 p-7 sm:p-10 lg:p-14">
+          <div className="max-w-3xl">
+            <p className="mb-4 font-mono text-[8px] uppercase tracking-[0.28em] text-gold">HistoryVerse / archive poster</p>
+            <h3 className="font-serif text-[clamp(3rem,8.2vw,7.4rem)] leading-[0.78] tracking-[-0.055em] text-parchment [text-wrap:balance]">{title}</h3>
+            {fact && <p className="mt-5 max-w-xl border-l border-gold/70 pl-4 font-serif text-base leading-snug text-parchment/90 sm:text-xl">{fact}</p>}
+            <p className="mt-5 font-mono text-[8px] uppercase tracking-[0.16em] text-parchment/60">{credits(image).slice(0, 115)}</p>
           </div>
-        </div>
+        </figcaption>
       </div>
     </figure>
   );
 }
 
-export function VisualDossier({ images, title }: { images: CuratedImage[]; title?: string | undefined }) {
+function ArchiveStrip({ images }: { images: CuratedImage[] }) {
   if (!images.length) return null;
-  const hero = [...images].sort((a, b) => {
-    const weight = (image: CuratedImage) => {
-      const category = image.category.toLowerCase();
-      return image.score + (/(painting|portrait|artifact|architecture|sculpture)/.test(category) ? 1.6 : 0) - (/(map|document)/.test(category) ? 0.35 : 0);
-    };
-    return weight(b) - weight(a);
-  })[0]!;
+  return (
+    <section className="mt-4 grid gap-4 md:grid-cols-3" aria-label="Supporting archive plates">
+      {images.slice(0, 3).map((image, index) => (
+        <figure key={image.key} className="group relative min-h-[330px] overflow-hidden border border-ink/20 bg-ink">
+          <img src={image.thumb} alt={image.caption ?? image.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/10 to-transparent" />
+          <div className="absolute inset-[7px] border border-parchment/20" />
+          <figcaption className="absolute inset-x-0 bottom-0 p-5">
+            <p className="font-mono text-[8px] uppercase tracking-[0.2em] text-gold">{String(index + 2).padStart(2, "0")} · {roleLabel(image.role)}</p>
+            <h4 className="mt-2 font-serif text-2xl leading-[.88] text-parchment">{image.plateTitle ?? image.concept ?? image.title}</h4>
+            <p className="mt-2 font-serif text-sm leading-snug text-parchment/85">{(image.takeaway ?? image.caption ?? "").slice(0, 110)}</p>
+            <a href={image.sourcePage} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 font-mono text-[8px] uppercase tracking-[0.14em] text-gold hover:text-parchment">
+              Collection source <ExternalLink className="h-3 w-3" />
+            </a>
+          </figcaption>
+        </figure>
+      ))}
+    </section>
+  );
+}
+
+export function VisualDossier({ images, headline }: { images: CuratedImage[]; headline?: string | undefined }) {
+  if (!images.length) return null;
+  const hero = [...images].sort((a, b) => b.score - a.score)[0]!;
   const rest = images.filter((image) => image.key !== hero.key);
 
   return (
-    <section className="space-y-5 border-t border-ink/10 pt-7" aria-label="Visual historical story">
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="eyebrow">Visual archive</p>
-        {title && <p className="hidden max-w-[34%] text-right font-mono text-[8px] uppercase tracking-[0.18em] text-ink-muted sm:block">{title}</p>}
-      </div>
-      <Plate img={hero} hero index={1} />
-      {rest.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {rest.map((img, index) => <Plate key={img.key} img={img} index={index + 2} />)}
-        </div>
-      )}
+    <section aria-label="Visual historical story">
+      <HeroPoster image={hero} headline={headline} />
+      <ArchiveStrip images={rest} />
     </section>
   );
 }
