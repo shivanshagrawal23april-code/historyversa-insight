@@ -32,6 +32,7 @@ const NAV = [
 function Shell() {
   const loc = useLocation();
   const [open, setOpen] = useState(false);
+  const immersiveExplore = loc.pathname === "/explore";
 
   useEffect(() => { setOpen(false); }, [loc.pathname]);
 
@@ -39,7 +40,7 @@ function Shell() {
     <div className="min-h-screen bg-parchment text-ink relative">
       <Ambience />
       <div className="relative z-10 flex min-h-screen">
-        <aside className={`fixed md:sticky top-0 left-0 h-screen w-[300px] border-r border-ink/10 bg-parchment-2/60 backdrop-blur-[2px] z-40 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}>
+        <aside className={`${immersiveExplore ? "hidden" : "fixed md:sticky"} top-0 left-0 h-screen w-[300px] border-r border-ink/10 bg-parchment-2/60 backdrop-blur-[2px] z-40 flex flex-col transition-transform ${open ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}>
           <div className="p-5 border-b border-ink/10 flex items-center justify-between">
             <BrandMark />
             <button className="md:hidden" onClick={() => setOpen(false)}><X className="h-5 w-5" /></button>
@@ -117,7 +118,7 @@ function Shell() {
           </div>
         </aside>
 
-        {open && <div className="fixed inset-0 bg-ink/40 z-30 md:hidden" onClick={() => setOpen(false)} />}
+        {open && !immersiveExplore && <div className="fixed inset-0 bg-ink/40 z-30 md:hidden" onClick={() => setOpen(false)} />}
 
         <div className="flex-1 min-w-0 flex flex-col relative">
           <header className="md:hidden sticky top-0 z-20 bg-parchment/90 backdrop-blur border-b border-ink/10 px-4 h-14 flex items-center justify-between">
