@@ -19,7 +19,7 @@ const Input = z.object({
   subject: z.string().max(160).optional(),
   beats: z.array(BeatSchema).min(1).max(10),
   max: z.number().int().min(1).max(8).optional(),
-  excludeKeys: z.array(z.string().min(1).max(300)).max(80).optional(),
+  excludeKeys: z.array(z.string().min(1).max(300)).max(2500).optional(),
 });
 
 function compactQuery(value: string) {
