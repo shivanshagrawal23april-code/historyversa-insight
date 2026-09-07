@@ -136,7 +136,7 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
     const entities = detectEntities(parsed.body, 10);
     const modelVisuals = parsed.context.visuals;
     const relatedVisuals = relevantVisuals(modelVisuals, question);
-    const visuals = relatedVisuals.length >= Math.min(2, modelVisuals.length) ? relatedVisuals : fallbackVisuals(question, entities);
+    const visuals = relatedVisuals.length > 0 && relatedVisuals.length >= Math.min(2, modelVisuals.length) ? relatedVisuals : fallbackVisuals(question, entities);
     return {
       body: parsed.body,
       entities,
