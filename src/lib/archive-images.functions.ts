@@ -23,13 +23,17 @@ const Input = z.object({
 });
 
 function compactQuery(value: string) {
+  const noise = new Set([
+    "how", "why", "what", "when", "where", "who", "did", "does", "do", "was", "were",
+    "is", "are", "become", "became", "powerful", "important", "history", "historical",
+    "the", "a", "an", "of", "for", "with", "and", "from", "to", "in", "on", "at",
+    "vs", "versus", "comparison", "compare", "or",
+  ]);
   return value
-    .replace(/\b(vs\.?|versus|comparison|compare|or)\b/gi, " ")
-    .replace(/\b(the|a|an|of|for|with|and|from|to)\b/gi, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .split(" ")
-    .slice(0, 8)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 2 && !noise.has(word))
+    .slice(0, 5)
     .join(" ");
 }
 
