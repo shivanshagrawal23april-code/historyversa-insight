@@ -15,7 +15,7 @@ function loadSeenPlates(): string[] {
   if (typeof window === "undefined") return [];
   try {
     const value = JSON.parse(window.localStorage.getItem(VISUAL_MEMORY_KEY) ?? "[]");
-    return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string").slice(-10_000) : [];
+    return Array.isArray(value) ? value.filter((key): key is string => typeof key === "string").slice(-2_500) : [];
   } catch {
     return [];
   }
@@ -24,7 +24,7 @@ function loadSeenPlates(): string[] {
 function persistSeenPlates(keys: string[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(VISUAL_MEMORY_KEY, JSON.stringify([...new Set(keys)].slice(-10_000)));
+    window.localStorage.setItem(VISUAL_MEMORY_KEY, JSON.stringify([...new Set(keys)].slice(-2_500)));
   } catch {
     // A full storage quota must not prevent the answer from rendering.
   }
@@ -77,7 +77,7 @@ export function AnswerVisuals({
         subject,
         beats: visuals.slice(0, 6),
         max: Math.min(5, Math.max(3, visuals.length)),
-        excludeKeys: seenPlateKeys,
+        excludeKeys: seenPlateKeys.slice(-2_500),
       },
     }),
   });
