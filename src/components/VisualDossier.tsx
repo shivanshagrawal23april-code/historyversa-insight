@@ -17,10 +17,15 @@ function credits(img: CuratedImage) {
   return [img.credit, img.licence].filter(Boolean).join(" · ") || "Collection record";
 }
 
+function posterTitle(value: string) {
+  const lead = value.split(/[:—–]/)[0]?.trim() || value;
+  return lead.split(/\s+/).slice(0, 7).join(" ");
+}
+
 /** A single image-led editorial poster. The reader sees the art first; the
  * historical title and one verified idea live inside the image composition. */
 function HeroPoster({ image, headline }: { image: CuratedImage; headline?: string }) {
-  const title = headline ?? image.plateTitle ?? image.concept ?? image.title;
+  const title = posterTitle(headline ?? image.plateTitle ?? image.concept ?? image.title);
   const fact = (image.takeaway ?? image.caption ?? "").replace(/\s+/g, " ").trim().slice(0, 180);
 
   return (
@@ -49,8 +54,8 @@ function HeroPoster({ image, headline }: { image: CuratedImage; headline?: strin
         <figcaption className="absolute inset-x-0 bottom-0 p-7 sm:p-10 lg:p-14">
           <div className="max-w-3xl">
             <p className="mb-4 font-mono text-[8px] uppercase tracking-[0.28em] text-gold">HistoryVerse / archive poster</p>
-            <h3 className="font-serif text-[clamp(3rem,8.2vw,7.4rem)] leading-[0.78] tracking-[-0.055em] text-parchment [text-wrap:balance]">{title}</h3>
-            {fact && <p className="mt-5 max-w-xl border-l border-gold/70 pl-4 font-serif text-base leading-snug text-parchment/90 sm:text-xl">{fact}</p>}
+            <h3 className="max-w-[10ch] font-serif text-[clamp(2.25rem,4.35vw,4.6rem)] leading-[0.83] tracking-[-0.045em] text-parchment [text-wrap:balance]">{title}</h3>
+            {fact && <p className="mt-4 max-w-md border-l border-gold/70 pl-4 font-serif text-sm leading-snug text-parchment/90 sm:text-base">{fact}</p>}
             <p className="mt-5 font-mono text-[8px] uppercase tracking-[0.16em] text-parchment/60">{credits(image).slice(0, 115)}</p>
           </div>
         </figcaption>
