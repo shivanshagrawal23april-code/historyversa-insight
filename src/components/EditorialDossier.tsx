@@ -54,13 +54,29 @@ function relevantVisuals(visuals: ContextVisual[], question: string) {
 
 function fallbackVisuals(question: string, entities: Entity[]): ContextVisual[] {
   const subject = question.replace(/[?!.]+$/g, "").trim();
-  const base: ContextVisual[] = [{
-    concept: subject,
-    category: "historical map",
-    query: `${subject} historical map`,
-    role: "context",
-    caption: "A period map or route that situates the inquiry.",
-  }];
+  const base: ContextVisual[] = [
+    {
+      concept: subject,
+      category: "period art or painting",
+      query: `${subject} historical painting`,
+      role: "event",
+      caption: "A period work that gives the central historical subject a human and visual presence.",
+    },
+    {
+      concept: subject,
+      category: "historical map",
+      query: `${subject} historical map`,
+      role: "context",
+      caption: "A period map or route that situates the inquiry.",
+    },
+    {
+      concept: subject,
+      category: "artifact or manuscript",
+      query: `${subject} museum artifact manuscript`,
+      role: "development",
+      caption: "An object or document from the material historical record.",
+    },
+  ];
 
   const categories = ["architecture", "artifact or manuscript", "period art or portrait", "archive document"];
   for (const [index, entity] of entities.slice(0, 4).entries()) {
