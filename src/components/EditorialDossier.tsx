@@ -136,19 +136,16 @@ export function EditorialDossier({ content, question, folio, onAsk, disabled }: 
 
   return (
     <section className="editorial-dossier editorial-dossier--wide ink-bleed-in" aria-label={`HistoryVerse dossier for ${question}`}>
-      <header className="border-b border-gold/30 bg-ink px-5 py-5 sm:px-9">
-        <div className="mx-auto flex max-w-6xl items-end justify-between gap-5">
-          <div>
-            <p className="museum-label">HistoryVerse · visual dossier / {String(folio).padStart(3, "0")}</p>
-            <h2 className="mt-2 max-w-3xl font-serif text-2xl leading-[0.95] text-parchment sm:text-4xl">{derived.headline}</h2>
-          </div>
-          <span className="hidden shrink-0 font-mono text-[8px] uppercase tracking-[0.2em] text-gold sm:block">Archive reading</span>
+      <header className="border-b border-gold/30 bg-ink px-5 py-3 sm:px-9">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-5">
+          <p className="museum-label">HistoryVerse · visual dossier / {String(folio).padStart(3, "0")}</p>
+          <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-gold">Archive reading</span>
         </div>
       </header>
 
       <div className="editorial-dossier__body editorial-dossier__body--wide editorial-dossier__body--visual">
         <main className="editorial-paper editorial-paper--wide editorial-paper--visual">
-          <AnswerVisuals cacheKey={`dossier-${folio}-${question}`} visuals={derived.visuals} subject={question} />
+          <AnswerVisuals cacheKey={`dossier-${folio}-${question}`} visuals={derived.visuals} subject={question} headline={derived.headline} />
 
           <section className="mt-5 border-y border-ink/15 py-4 sm:flex sm:items-start sm:justify-between sm:gap-8">
             <div className="max-w-3xl">

@@ -57,10 +57,12 @@ export function AnswerVisuals({
   cacheKey,
   visuals,
   subject,
+  headline,
 }: {
   cacheKey: string;
   visuals: ContextVisual[];
   subject?: string | undefined;
+  headline?: string | undefined;
 }) {
   const run = useServerFn(curateVisuals);
   const [seenPlateKeys, setSeenPlateKeys] = useState<string[]>(loadSeenPlates);
@@ -111,5 +113,5 @@ export function AnswerVisuals({
   // distinct, credited plate, the answer remains image-clean instead of repeating.
   if (!images.length) return null;
 
-  return <div className="editorial-archive-plates"><VisualDossier images={images} title={subject} /></div>;
+  return <div className="editorial-archive-plates"><VisualDossier images={images} headline={headline} /></div>;
 }
