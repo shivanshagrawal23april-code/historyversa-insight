@@ -111,7 +111,7 @@ function ArchiveStrip({ images }: { images: CuratedImage[] }) {
   if (!images.length) return null;
   return (
     <section className="mt-4 grid gap-4 md:grid-cols-3" aria-label="Supporting archive plates">
-      {images.slice(0, 3).map((image, index) => (
+      {images.map((image, index) => (
         <figure key={image.key} className="group relative min-h-[330px] overflow-hidden border border-ink/20 bg-ink">
           <img src={image.thumb} alt={image.caption ?? image.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/10 to-transparent" />

@@ -67,7 +67,7 @@ export function AnswerVisuals({
   const run = useServerFn(curateVisuals);
   const [seenPlateKeys, setSeenPlateKeys] = useState<string[]>(loadSeenPlates);
   const { data, isLoading } = useQuery({
-    queryKey: ["research-visuals", cacheKey],
+    queryKey: ["research-visuals-v2", cacheKey],
     enabled: visuals.length > 0,
     staleTime: Infinity,
     retry: 1,
@@ -75,8 +75,8 @@ export function AnswerVisuals({
     queryFn: () => run({
       data: {
         subject,
-        beats: visuals.slice(0, 6),
-        max: Math.min(5, Math.max(3, visuals.length)),
+        beats: visuals.slice(0, 10),
+        max: Math.min(8, visuals.length),
         excludeKeys: seenPlateKeys.slice(-2_500),
       },
     }),
