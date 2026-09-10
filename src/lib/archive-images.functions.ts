@@ -102,7 +102,7 @@ export const curateVisuals = createServerFn({ method: "POST" })
     const selected = curate(beats, pools, {
       subject: data.subject,
       memory,
-      max: data.max ?? Math.min(5, Math.max(3, beats.length)),
+      max: data.max ?? Math.min(8, beats.length),
     });
     console.info("[HistoryVerse visual archive] selected", selected.map((image) => image.title));
     return selected;
