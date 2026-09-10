@@ -130,8 +130,26 @@ function ArchiveStrip({ images }: { images: CuratedImage[] }) {
   );
 }
 
-export function VisualDossier({ images, headline }: { images: CuratedImage[]; headline?: string | undefined }) {
+export function VisualDossier({
+  images,
+  headline,
+  supportingOnly = false,
+}: {
+  images: CuratedImage[];
+  headline?: string | undefined;
+  supportingOnly?: boolean;
+}) {
   if (!images.length) return null;
   const hero = [...images].sort((a, b) => b.score - a.score)[0]!;
-  return <section aria-label="Visual historical story"><PosterHero image={hero} headline={headline} /><ArchiveStrip images={images.filter((image) => image.key !== hero.key)} /></section>;
+
+  if (supportingOnly) {
+    return <ArchiveStrip images={images} />;
+  }
+
+  return (
+    <section aria-label="Visual historical story">
+      <PosterHero image={hero} headline={headline} />
+      <ArchiveStrip images={images.filter((image) => image.key !== hero.key)} />
+    </section>
+  );
 }
